@@ -32,9 +32,22 @@ async function search(value) {
   try {
     const query = encodeURIComponent(value);
     const version = encodeURIComponent(document.querySelector('#version').value);
-    const response = await fetch(`/api/search?q=${query}&version=${version}`);
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error);
+    let data;
+    const apiUrl = new URL(`api/search?q=${query}&version=${version}`, document.baseURI);
+    const response = await fetch(apiUrl);
+    if (response.ok) {
+      data = await response.json();
+    } else if (response.status === 404) {
+      // GitHub Pages no ejecuta app.py: para esa demo buscamos el JSON estático.
+      const corpusUrl = new URL('data/bible_demo.json', document.baseURI);
+      const corpusResponse = await fetch(corpusUrl);
+      if (!corpusResponse.ok) throw new Error('No pude cargar la muestra bíblica.');
+      const corpus = await corpusResponse.json();
+      data = { verses: searchCorpus(corpus, value) };
+    } else {
+      const error = await response.json();
+      throw new Error(error.error || 'No pude completar la búsqueda.');
+    }
     status.textContent = data.verses.length
       ? `${data.verses.length} pasaje${data.verses.length === 1 ? '' : 's'} encontrado${data.verses.length === 1 ? '' : 's'} · corpus de demostración`
       : '';
@@ -52,6 +65,26 @@ async function search(value) {
     status.textContent = '';
     results.innerHTML = `<div class="empty">${safeText(error.message)}</div>`;
   }
+}
+
+function normalize(value) {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+function searchCorpus(corpus, query) {
+  const reference = query.trim().match(/^(.+?)\s+(\d+)\s*[:.]\s*(\d+)$/);
+  if (reference) {
+    const [, book, chapter, verse] = reference;
+    return corpus.filter(item => normalize(item.book) === normalize(book.trim())
+      && item.chapter === Number(chapter) && item.verse === Number(verse));
+  }
+  const ignored = new Set(['porque','como','para','pero','sobre','dice','dicen','esta','este','eso','que','los','las','una','uno','del','con']);
+  const terms = [...new Set(normalize(query).split(/\W+/).filter(term => term.length > 2 && !ignored.has(term)))];
+  return corpus.map(item => {
+    const text = normalize(`${item.book} ${item.text}`);
+    return { item, score: terms.filter(term => text.includes(term)).length };
+  }).filter(row => row.score > 0).sort((a,b) => b.score - a.score)
+    .slice(0,5).map(row => row.item);
 }
 
 form.addEventListener('submit', event => {

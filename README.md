@@ -25,10 +25,17 @@ python app.py
 
 Abre `http://localhost:8000`. Puedes buscar `Juan 3:16` y explorar palabras como `mundo`. La demo usa una muestra pequeña de versículos y lo indica en pantalla. No tiene todavía generación de respuestas ni memoria persistente. El botón de modo oscuro recuerda la preferencia en ese navegador.
 
+## Publicar en GitHub Pages
+
+El flujo `.github/workflows/pages.yml` publica automáticamente una versión estática cuando haces `push` a `main`. En el repositorio de GitHub, entra a **Settings → Pages → Build and deployment → Source**, elige **GitHub Actions** y guarda. Después revisa la pestaña **Actions**; al terminar la publicación, GitHub muestra el enlace del sitio.
+
+En Pages la búsqueda usa el JSON público de muestra directamente desde el navegador; no ejecuta `app.py`. La IA aún no forma parte de esta demo publicada.
+
 ## Estructura del proyecto
 
 ```text
 Biblia-IA/
+├── .github/workflows/pages.yml # publica la demo estática en GitHub Pages
 ├── app.py                    # servidor local y API de la demo
 ├── main.py                   # versión inicial de consola
 ├── README.md                 # visión, arquitectura y cómo ejecutar
@@ -49,7 +56,7 @@ Biblia-IA/
 
 ### Cómo funciona la demo
 
-El navegador carga `web/index.html`, sus estilos y JavaScript. Al buscar, JavaScript llama a `/api/search` en `app.py`; el servidor consulta los JSON de `data/` mediante `services/bible_service.py` y devuelve los resultados. En tu computadora debes mantener `python app.py` ejecutándose mientras usas la página. Al publicar el proyecto, el servidor se ejecuta en un hosting y quienes visiten el sitio no necesitan abrir una terminal.
+En local, el navegador carga `web/index.html` y busca en `/api/search`; `app.py` consulta los JSON de `data/` mediante `services/bible_service.py`. En GitHub Pages, un flujo publica los archivos estáticos y el navegador lee el JSON de muestra directamente. Por eso, GitHub Pages permite mostrar esta demo sin mantener tu terminal encendida. Para una futura versión con IA y memoria en servidor, sí habrá que publicar el backend en un hosting que ejecute Python.
 
 ## Estado actual
 
