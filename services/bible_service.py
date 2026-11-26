@@ -15,8 +15,8 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSIONS = {
-    "rv1909": {"name": "Reina-Valera 1909", "path": ROOT / "docs" / "data" / "bible_rv1909.json"},
-    "default": {"name": "Reina-Valera (muestra)", "path": ROOT / "docs" / "data" / "bible_demo.json"},
+    "rv1909": {"name": "Reina-Valera 1909", "path": ROOT / "public" / "data" / "bible_rv1909.json"},
+    "default": {"name": "Reina-Valera (muestra)", "path": ROOT / "public" / "data" / "bible_demo.json"},
 }
 
 

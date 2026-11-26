@@ -38,7 +38,7 @@ async function search(value) {
     if (response.ok) {
       data = await response.json();
     } else if (response.status === 404) {
-      // GitHub Pages no ejecuta app.py: para esa demo buscamos el JSON estático.
+      // Vercel sirve el frontend estático; sin API, buscamos el JSON local.
       const corpusUrl = new URL('data/bible_demo.json', document.baseURI);
       const corpusResponse = await fetch(corpusUrl);
       if (!corpusResponse.ok) throw new Error('No pude cargar la muestra bíblica.');

@@ -25,8 +25,8 @@ class BibliaHandler(BaseHTTPRequestHandler):
             except (ValueError, OSError) as error:
                 return self.respond(400, {"error": str(error)})
         if path.startswith("/static/"):
-            static_file = (ROOT / "docs" / path.lstrip("/")).resolve()
-            if ROOT / "docs" not in static_file.parents:
+            static_file = (ROOT / "public" / path.lstrip("/")).resolve()
+            if ROOT / "public" not in static_file.parents:
                 return self.respond(404, {"error": "No encontrado"})
             content_types = {".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8"}
             try:
@@ -40,13 +40,13 @@ class BibliaHandler(BaseHTTPRequestHandler):
             return
         if path == "/" or path == "/index.html":
             try:
-                content = (ROOT / "docs" / "index.html").read_bytes()
+                content = (ROOT / "public" / "index.html").read_bytes()
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.end_headers()
                 self.wfile.write(content)
             except OSError:
-                self.respond(500, {"error": "No se encontró docs/index.html"})
+                self.respond(500, {"error": "No se encontró public/index.html"})
             return
         self.respond(404, {"error": "No encontrado"})
 

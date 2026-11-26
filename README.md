@@ -25,11 +25,11 @@ python app.py
 
 Abre `http://localhost:8000`. Puedes buscar `Juan 3:16` y explorar palabras como `mundo`. La demo usa una muestra pequeña de versículos y lo indica en pantalla. No tiene todavía generación de respuestas ni memoria persistente. El botón de modo oscuro recuerda la preferencia en ese navegador.
 
-## Publicar en GitHub Pages
+## Publicar en Vercel
 
-La demo está preparada para publicarse desde la carpeta `docs`. En GitHub, entra a **Settings → Pages → Build and deployment**, selecciona **Deploy from a branch**, elige `main` y `/docs`, y guarda. GitHub publica los archivos de esa carpeta cuando haces push a `main`.
+El frontend está en `public/` y `vercel.json` indica a Vercel que publique esa carpeta como sitio estático, sin un paso de compilación. En Vercel, crea un proyecto con **Add New → Project**, importa este repositorio y deja el **Root Directory** en `./` (raíz del repositorio). Vercel leerá la configuración incluida; no necesita ejecutar Python ni instalar dependencias para publicar la demo.
 
-La búsqueda en Pages usa el JSON público de muestra directamente desde el navegador; no ejecuta `app.py`. La IA aún no forma parte de esta demo publicada.
+La búsqueda en la versión publicada lee `public/data/bible_demo.json` desde el navegador. `app.py` queda para ejecutar la API localmente. La IA aún no está conectada.
 
 ## Estructura del proyecto
 
@@ -39,7 +39,8 @@ Biblia-IA/
 ├── main.py                   # versión inicial de consola
 ├── README.md                 # visión, arquitectura y cómo ejecutar
 ├── .gitignore                # excluye caché y archivos locales
-├── docs/                     # sitio estático que publica GitHub Pages
+├── vercel.json               # configuración de despliegue estático
+├── public/                   # archivos públicos que sirve Vercel
 │   ├── index.html            # estructura de la página
 │   ├── data/
 │   │   ├── bible_demo.json   # pasajes de muestra
@@ -55,11 +56,11 @@ Biblia-IA/
 
 ### Cómo funciona la demo
 
-En local, el navegador carga `docs/index.html` y busca en `/api/search`; `app.py` consulta los JSON de `docs/data/` mediante `services/bible_service.py`. En GitHub Pages, la carpeta `docs/` se publica directamente y el navegador lee el JSON de muestra. La demo en Pages no requiere que dejes tu terminal encendida. Para una futura versión con IA y memoria en servidor, habrá que publicar el backend en un hosting que ejecute Python.
+En local, el navegador carga `public/index.html` y busca en `/api/search`; `app.py` consulta los JSON de `public/data/` mediante `services/bible_service.py`. En Vercel, `public/` se sirve como sitio estático y el navegador lee el JSON de muestra. La demo publicada no requiere terminal. Para una futura versión con IA y memoria en servidor, habrá que desplegar el backend como funciones o en un hosting que ejecute Python.
 
 ## Estado actual
 
-`main.py` conserva la búsqueda de consola. `app.py` sirve la interfaz de `docs/index.html` y consulta `services/bible_service.py`; `docs/data/bible_demo.json` contiene solo un conjunto pequeño de versículos. La respuesta de IA descrita en la interfaz es una capacidad futura, aún sin conectar a un modelo. La traducción solo debe presentarse como completa cuando se cargue su corpus íntegro y se confirme su licencia de uso.
+`main.py` conserva la búsqueda de consola. `app.py` sirve la interfaz de `public/index.html` y consulta `services/bible_service.py`; `public/data/bible_demo.json` contiene solo un conjunto pequeño de versículos. La respuesta de IA descrita en la interfaz es una capacidad futura, aún sin conectar a un modelo. La traducción solo debe presentarse como completa cuando se cargue su corpus íntegro y se confirme su licencia de uso.
 
 ## Siguientes pasos
 
