@@ -27,40 +27,39 @@ Abre `http://localhost:8000`. Puedes buscar `Juan 3:16` y explorar palabras como
 
 ## Publicar en GitHub Pages
 
-El flujo `.github/workflows/pages.yml` publica automáticamente una versión estática cuando haces `push` a `main`. En el repositorio de GitHub, entra a **Settings → Pages → Build and deployment → Source**, elige **GitHub Actions** y guarda. Después revisa la pestaña **Actions**; al terminar la publicación, GitHub muestra el enlace del sitio.
+La demo está preparada para publicarse desde la carpeta `docs`. En GitHub, entra a **Settings → Pages → Build and deployment**, selecciona **Deploy from a branch**, elige `main` y `/docs`, y guarda. GitHub publica los archivos de esa carpeta cuando haces push a `main`.
 
-En Pages la búsqueda usa el JSON público de muestra directamente desde el navegador; no ejecuta `app.py`. La IA aún no forma parte de esta demo publicada.
+La búsqueda en Pages usa el JSON público de muestra directamente desde el navegador; no ejecuta `app.py`. La IA aún no forma parte de esta demo publicada.
 
 ## Estructura del proyecto
 
 ```text
 Biblia-IA/
-├── .github/workflows/pages.yml # publica la demo estática en GitHub Pages
 ├── app.py                    # servidor local y API de la demo
 ├── main.py                   # versión inicial de consola
 ├── README.md                 # visión, arquitectura y cómo ejecutar
 ├── .gitignore                # excluye caché y archivos locales
-├── data/
-│   ├── bible_demo.json       # pasajes de muestra
-│   ├── bible_rv1909.json     # espacio para el corpus completo
-│   └── README.md             # formato y nota sobre licencias
+├── docs/                     # sitio estático que publica GitHub Pages
+│   ├── index.html            # estructura de la página
+│   ├── data/
+│   │   ├── bible_demo.json   # pasajes de muestra
+│   │   ├── bible_rv1909.json # espacio para el corpus completo
+│   │   └── README.md         # formato y nota sobre licencias
+│   └── static/
+│       ├── css/styles.css    # estilos claro/oscuro y móvil
+│       └── js/app.js         # búsqueda y preferencia del tema
 ├── services/
 │   ├── __init__.py
 │   └── bible_service.py      # búsqueda y recuperación de pasajes
-└── web/
-    ├── index.html            # estructura de la página
-    └── static/
-        ├── css/styles.css    # estilos claro/oscuro y móvil
-        └── js/app.js         # búsqueda y preferencia del tema
 ```
 
 ### Cómo funciona la demo
 
-En local, el navegador carga `web/index.html` y busca en `/api/search`; `app.py` consulta los JSON de `data/` mediante `services/bible_service.py`. En GitHub Pages, un flujo publica los archivos estáticos y el navegador lee el JSON de muestra directamente. Por eso, GitHub Pages permite mostrar esta demo sin mantener tu terminal encendida. Para una futura versión con IA y memoria en servidor, sí habrá que publicar el backend en un hosting que ejecute Python.
+En local, el navegador carga `docs/index.html` y busca en `/api/search`; `app.py` consulta los JSON de `docs/data/` mediante `services/bible_service.py`. En GitHub Pages, la carpeta `docs/` se publica directamente y el navegador lee el JSON de muestra. La demo en Pages no requiere que dejes tu terminal encendida. Para una futura versión con IA y memoria en servidor, habrá que publicar el backend en un hosting que ejecute Python.
 
 ## Estado actual
 
-`main.py` conserva la búsqueda de consola. `app.py` sirve la interfaz de `web/index.html` y consulta `services/bible_service.py`; `data/bible_demo.json` contiene solo un conjunto pequeño de versículos. La respuesta de IA descrita en la interfaz es una capacidad futura, aún sin conectar a un modelo. La traducción solo debe presentarse como completa cuando se cargue su corpus íntegro y se confirme su licencia de uso.
+`main.py` conserva la búsqueda de consola. `app.py` sirve la interfaz de `docs/index.html` y consulta `services/bible_service.py`; `docs/data/bible_demo.json` contiene solo un conjunto pequeño de versículos. La respuesta de IA descrita en la interfaz es una capacidad futura, aún sin conectar a un modelo. La traducción solo debe presentarse como completa cuando se cargue su corpus íntegro y se confirme su licencia de uso.
 
 ## Siguientes pasos
 
