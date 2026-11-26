@@ -1,0 +1,68 @@
+[
+    {
+        "book": "Juan",
+        "chapter": 3,
+        "verse": 16,
+        "text": "Porque de tal manera amó Dios al mundo, que ha dado a su Hijo unigénito, para que todo aquel que en él cree no se pierda, mas tenga vida eterna."
+    },
+    {
+        "book": "Génesis",
+        "chapter": 1,
+        "verse": 1,
+        "text": "En el principio creó Dios los cielos y la tierra."
+    },
+    {
+        "book": "Salmos",
+        "chapter": 23,
+        "verse": 1,
+        "text": "Jehová es mi pastor; nada me faltará."
+    },
+    {
+        "book": "Filipenses",
+        "chapter": 4,
+        "verse": 13,
+        "text": "Todo lo puedo en Cristo que me fortalece."
+    },
+    {
+        "book": "Jeremías",
+        "chapter": 29,
+        "verse": 11,
+        "text": "Porque yo sé los pensamientos que tengo acerca de vosotros, pensamientos de paz, y no de mal, para daros el fin que esperáis."
+    },
+    {
+        "book": "Proverbios",
+        "chapter": 3,
+        "verse": 5,
+        "text": "Fíate de Jehová de todo tu corazón, y no te apoyes en tu propia prudencia."
+    },
+    {
+        "book": "Mateo",
+        "chapter": 11,
+        "verse": 28,
+        "text": "Venid a mí todos los que estáis trabajados y cargados, y yo os haré descansar."
+    },
+    {
+        "book": "Romanos",
+        "chapter": 8,
+        "verse": 28,
+        "text": "Y sabemos que a los que aman a Dios, todas las cosas les ayudan a bien."
+    },
+    {
+        "book": "Deuteronomio",
+        "chapter": 34,
+        "verse": 5,
+        "text": "Y murió allí Moisés siervo de Jehová, en la tierra de Moab, conforme al dicho de Jehová."
+    },
+    {
+        "book": "Deuteronomio",
+        "chapter": 34,
+        "verse": 6,
+        "text": "Y lo enterró en el valle, en la tierra de Moab, enfrente de Bet-peor; y ninguno conoce el lugar de su sepultura hasta hoy."
+    },
+    {
+        "book": "Judas",
+        "chapter": 1,
+        "verse": 9,
+        "text": "Pero cuando el arcángel Miguel contendía con el diablo, disputando con él por el cuerpo de Moisés, no se atrevió a proferir juicio de maldición contra él, sino que dijo: El Señor te reprenda."
+    }
+]
