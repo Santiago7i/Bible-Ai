@@ -5,7 +5,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from services.bible_service import buscar_contexto, buscar_referencia, versiones_disponibles
+from services.agent_service import AgentNotConfiguredError, AgentProviderError, responder_pregunta
+from services.bible_service import preparar_pregunta, versiones_disponibles
 
 ROOT = Path(__file__).resolve().parent
 
@@ -18,17 +19,22 @@ class BibliaHandler(BaseHTTPRequestHandler):
         if path.startswith("/api/search"):
             params = parse_qs(urlparse(self.path).query)
             query = params.get("q", [""])[0]
-            version = params.get("version", ["default"])[0]
+            version = params.get("version", ["demo-es"])[0]
             try:
-                verses = buscar_referencia(query, version) or buscar_contexto(query, version)
-                return self.respond(200, {"query": query, "verses": verses})
+                prepared = preparar_pregunta(query, version)
+                return self.respond(200, {**prepared, "query": query, "verses": prepared["evidence"]})
             except (ValueError, OSError) as error:
                 return self.respond(400, {"error": str(error)})
-        if path.startswith("/static/"):
+        if path.startswith(("/static/", "/data/")):
             static_file = (ROOT / "public" / path.lstrip("/")).resolve()
             if ROOT / "public" not in static_file.parents:
                 return self.respond(404, {"error": "No encontrado"})
-            content_types = {".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8"}
+            content_types = {
+                ".css": "text/css; charset=utf-8",
+                ".js": "text/javascript; charset=utf-8",
+                ".json": "application/json; charset=utf-8",
+                ".md": "text/markdown; charset=utf-8",
+            }
             try:
                 content = static_file.read_bytes()
                 self.send_response(200)
@@ -49,6 +55,26 @@ class BibliaHandler(BaseHTTPRequestHandler):
                 self.respond(500, {"error": "No se encontró public/index.html"})
             return
         self.respond(404, {"error": "No encontrado"})
+
+    def do_POST(self):
+        if urlparse(self.path).path != "/api/ask":
+            return self.respond(404, {"error": "No encontrado"})
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length <= 0 or length > 8_000:
+                return self.respond(413, {"error": "La petición debe ser menor de 8 KB."})
+            body = json.loads(self.rfile.read(length).decode("utf-8"))
+            question = body.get("question") if isinstance(body, dict) else None
+            version = body.get("version") if isinstance(body, dict) else None
+            if not isinstance(question, str) or not question.strip() or len(question) > 500:
+                return self.respond(400, {"error": "Escribe una pregunta de hasta 500 caracteres."})
+            return self.respond(200, responder_pregunta(question.strip(), version))
+        except AgentNotConfiguredError:
+            return self.respond(503, {"error": "El asistente de IA aún no está configurado en el servidor."})
+        except AgentProviderError:
+            return self.respond(502, {"error": "No se pudo generar la explicación ahora. Inténtalo más tarde."})
+        except (ValueError, json.JSONDecodeError):
+            return self.respond(400, {"error": "La petición no tiene un formato válido."})
 
     def respond(self, status, payload):
         content = json.dumps(payload, ensure_ascii=False).encode("utf-8")

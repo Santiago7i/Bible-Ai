@@ -1,0 +1,48 @@
+import json
+import unittest
+from unittest.mock import MagicMock, patch
+
+from services.agent_service import (
+    AgentNotConfiguredError,
+    construir_payload,
+    generar_explicacion,
+    responder_pregunta,
+)
+
+
+class AgentTests(unittest.TestCase):
+    def test_prompt_contains_only_retrieved_evidence(self):
+        evidence = [{"book": "Santiago", "chapter": 1, "verse": 5, "text": "Texto de prueba."}]
+        payload = construir_payload("¿Qué dice sobre sabiduría?", evidence, "test-model")
+        self.assertIn("Santiago 1:5", payload["input"][0]["content"])
+        self.assertIn("Texto de prueba", payload["input"][0]["content"])
+        self.assertIn("No inventes citas", payload["instructions"])
+        self.assertEqual(payload["max_output_tokens"], 280)
+
+    def test_agent_requires_server_side_api_key(self):
+        with patch.dict("os.environ", {}, clear=True):
+            with self.assertRaises(AgentNotConfiguredError):
+                generar_explicacion("Pregunta", [{"book": "Santiago", "chapter": 1, "verse": 5, "text": "Texto"}])
+
+    def test_response_text_is_extracted_from_responses_api_shape(self):
+        response_payload = {"output": [{"type": "message", "content": [{"type": "output_text", "text": "Respuesta basada en el pasaje."}]}]}
+        fake_response = MagicMock()
+        fake_response.__enter__.return_value.read.return_value = json.dumps(response_payload).encode("utf-8")
+        with patch.dict("os.environ", {"OPENAI_API_KEY": "test-key", "OPENAI_MODEL": "test-model"}):
+            with patch("services.agent_service.urlopen", return_value=fake_response) as request:
+                result = generar_explicacion("¿Qué dice Santiago?", [{"book": "Santiago", "chapter": 1, "verse": 5, "text": "Texto"}])
+        self.assertEqual(result, "Respuesta basada en el pasaje.")
+        self.assertEqual(request.call_count, 1)
+        self.assertNotIn("test-key", request.call_args.args[0].data.decode("utf-8"))
+
+    def test_question_response_preserves_citation_and_pending_source_status(self):
+        with patch("services.agent_service.generar_explicacion", return_value="Dios invita a pedir sabiduría."):
+            result = responder_pregunta("Me falta sabiduría, ¿qué hago?", "demo-es")
+        self.assertTrue(result["generated"])
+        self.assertEqual(result["evidence"][0]["book"], "Santiago")
+        self.assertEqual(result["evidence"][0]["verse"], 5)
+        self.assertIn("Pendiente", result["source_status"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,14 @@
+{
+  "default_version": "demo-es",
+  "versions": [
+    {
+      "id": "demo-es",
+      "name": "Muestra en español",
+      "file": "bible_demo.json",
+      "translation_status": "Pendiente de identificar",
+      "source_status": "Pendiente de verificar",
+      "license_status": "Pendiente de verificar"
+    }
+  ],
+  "notes": "Conjunto provisional para pruebas. No presentarlo como una traducción completa ni confirmada."
+}

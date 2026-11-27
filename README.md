@@ -8,8 +8,8 @@ Una Biblia interactiva para acompañar a las personas en la iglesia y en su estu
 
 1. La persona elige una versión y busca una cita, por ejemplo `Juan 3:16`.
 2. Biblia IA recupera el texto exacto de esa traducción y muestra su referencia.
-3. Para una pregunta como «¿Por qué dicen que Judas es ver para creer?», el sistema busca pasajes relacionados y prepara esa evidencia para el agente.
-4. El agente explica el contexto, cita referencias verificables y señala qué parte es interpretación. Si la evidencia es insuficiente, pide aclaración o amplía la búsqueda; no inventa versículos.
+3. Si la persona describe lo que recuerda, por ejemplo «un versículo sobre falta de sabiduría», el buscador sugiere candidatos como Santiago 1:5.
+4. La persona puede pedir una explicación de IA. El servidor envía al modelo solo la pregunta y los candidatos recuperados; la interfaz conserva visibles las citas que sirven de evidencia.
 
 ## Memoria y agente
 
@@ -23,19 +23,21 @@ La demo web corre con Python y no requiere instalar dependencias:
 python app.py
 ```
 
-Abre `http://localhost:8000`. Puedes buscar `Juan 3:16` y explorar palabras como `mundo`. La demo usa una muestra pequeña de versículos y lo indica en pantalla. No tiene todavía generación de respuestas ni memoria persistente. El botón de modo oscuro recuerda la preferencia en ese navegador.
+Abre `http://localhost:8000`. Prueba `Juan 3:16` o la descripción «como es el versiculo que dice algo sobre que si uno hace falta de sabiduria». La búsqueda de pasajes funciona sin claves externas. Para generar explicaciones con IA, define `OPENAI_API_KEY` en el entorno del servidor; puedes cambiar el modelo con `OPENAI_MODEL`. No guardes la clave en archivos públicos ni en JavaScript. El modo oscuro recuerda la preferencia en ese navegador.
 
 ## Publicar en Vercel
 
-El frontend está en `public/` y `vercel.json` indica a Vercel que publique esa carpeta como sitio estático, sin un paso de compilación. En Vercel, crea un proyecto con **Add New → Project**, importa este repositorio y deja el **Root Directory** en `./` (raíz del repositorio). Vercel leerá la configuración incluida; no necesita ejecutar Python ni instalar dependencias para publicar la demo.
+El frontend está en `public/` y `vercel.json` indica a Vercel que publique esa carpeta como sitio estático. `api/ask.py` es la función Python que prepara evidencia y llama al modelo cuando la persona lo solicita. En Vercel, importa este repositorio con **Add New → Project** y deja el **Root Directory** en la raíz del repositorio. Después agrega `OPENAI_API_KEY` en **Project Settings → Environment Variables**; `OPENAI_MODEL` es opcional. La clave permanece en el servidor.
 
-La búsqueda en la versión publicada lee `public/data/bible_demo.json` desde el navegador. `app.py` queda para ejecutar la API localmente. La IA aún no está conectada.
+Las llamadas de explicación usan la API de OpenAI y se cobran según la cuenta y el modelo configurado; solo se realizan cuando se pulsa **Explicar contexto con IA**.
 
 ## Estructura del proyecto
 
 ```text
 Biblia-IA/
 ├── app.py                    # servidor local y API de la demo
+├── api/
+│   └── ask.py                # Vercel Function para explicaciones con IA
 ├── main.py                   # versión inicial de consola
 ├── README.md                 # visión, arquitectura y cómo ejecutar
 ├── .gitignore                # excluye caché y archivos locales
@@ -43,29 +45,43 @@ Biblia-IA/
 ├── public/                   # archivos públicos que sirve Vercel
 │   ├── index.html            # estructura de la página
 │   ├── data/
-│   │   ├── bible_demo.json   # pasajes de muestra
-│   │   ├── bible_rv1909.json # espacio para el corpus completo
+│   │   ├── catalog.json      # catálogo y estado de la muestra
+│   │   ├── bible_demo.json   # pasajes de prueba y temas de búsqueda
 │   │   └── README.md         # formato y nota sobre licencias
 │   └── static/
 │       ├── css/styles.css    # estilos claro/oscuro y móvil
 │       └── js/app.js         # búsqueda y preferencia del tema
 ├── services/
 │   ├── __init__.py
-│   └── bible_service.py      # búsqueda y recuperación de pasajes
+│   ├── bible_service.py      # búsqueda y recuperación de pasajes
+│   └── agent_service.py      # llamada opcional y limitada por evidencia
+└── tests/
+    ├── test_bible_service.py # referencias y búsqueda descriptiva
+    └── test_agent_service.py # evidencia y respuesta simulada
 ```
 
 ### Cómo funciona la demo
 
-En local, el navegador carga `public/index.html` y busca en `/api/search`; `app.py` consulta los JSON de `public/data/` mediante `services/bible_service.py`. En Vercel, `public/` se sirve como sitio estático y el navegador lee el JSON de muestra. La demo publicada no requiere terminal. Para una futura versión con IA y memoria en servidor, habrá que desplegar el backend como funciones o en un hosting que ejecute Python.
+En local, el navegador carga `public/index.html`; `app.py` sirve `/api/search` y `/api/ask`. En Vercel, el navegador lee los archivos estáticos de `public/` y `/api/ask` corre como función Python. La búsqueda descriptiva puntúa el texto y los temas asociados a cada pasaje; el modelo solo explica candidatos recuperados. No hay memoria persistente aún.
 
 ## Estado actual
 
-`main.py` conserva la búsqueda de consola. `app.py` sirve la interfaz de `public/index.html` y consulta `services/bible_service.py`; `public/data/bible_demo.json` contiene solo un conjunto pequeño de versículos. La respuesta de IA descrita en la interfaz es una capacidad futura, aún sin conectar a un modelo. La traducción solo debe presentarse como completa cuando se cargue su corpus íntegro y se confirme su licencia de uso.
+`main.py` conserva la búsqueda de consola. La muestra contiene referencias conocidas más Santiago 1:5, cuyo texto fue aportado por el usuario. El catálogo marca la traducción, la fuente y la licencia como pendientes de verificación. No representa una Biblia completa ni una traducción confirmada.
+
+## Pruebas
+
+Ejecuta las pruebas locales con:
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+Las pruebas simulan la respuesta del modelo; no hacen llamadas externas ni requieren una clave de API.
 
 ## Siguientes pasos
 
-- Completar y validar los datos de traducciones con licencias compatibles.
-- Cargar más traducciones que se puedan distribuir legalmente y activar un selector real.
-- Conectar un modelo mediante un servicio que reciba pregunta, pasajes recuperados y contexto acotado.
+- Verificar la procedencia, traducción y licencia de cada corpus antes de ampliar la muestra.
+- Añadir pruebas de evaluación con paráfrasis, sinónimos y consultas sin resultados.
+- Configurar el secreto de API en Vercel y desplegar la función de explicación.
 - Mostrar referencias y permitir abrir cada pasaje; guardar preferencias y conversaciones de forma transparente.
 - Añadir controles para señalar respuestas sin respaldo y evaluar la recuperación antes de publicar.

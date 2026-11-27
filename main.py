@@ -1,9 +1,11 @@
 import json
 import re
+from pathlib import Path
 
 
 def cargar_biblia():
-    with open("bible.json", "r", encoding="utf-8") as archivo:
+    ruta = Path(__file__).resolve().parent / "public" / "data" / "bible_demo.json"
+    with ruta.open("r", encoding="utf-8") as archivo:
         return json.load(archivo)
 
 

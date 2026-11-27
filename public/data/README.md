@@ -1,5 +1,5 @@
 # Datos bíblicos
 
-`bible_demo.json` contiene la muestra pequeña que usa la demo. Cada elemento debe tener `book`, `chapter`, `verse` y `text`.
+`bible_demo.json` contiene los pasajes de prueba. Cada elemento incluye `book`, `chapter`, `verse`, `text` y `topics` para encontrar referencias a partir de descripciones.
 
-Para añadir otra traducción, registra su archivo e identificador en `services/bible_service.py`. Antes de subir un corpus completo a GitHub, comprueba que su licencia permita redistribuirlo y conserva la atribución requerida. `bible_rv1909.json` queda como espacio de trabajo para incorporar esa traducción cuando se valide su fuente.
+`catalog.json` declara la única colección de prueba y deja constancia de que la traducción, la fuente y la licencia están pendientes de verificar. No se debe presentar como una traducción bíblica confirmada hasta verificar esos datos.

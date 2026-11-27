@@ -1,8 +1,4 @@
-"""Búsqueda bíblica independiente del modelo de IA.
-
-Cada archivo de versión debe ser una lista de objetos con book, chapter,
-verse y text. Este módulo nunca genera ni completa el texto de un versículo.
-"""
+"""Búsqueda de referencias y pasajes candidatos desde el corpus local."""
 
 from __future__ import annotations
 
@@ -14,84 +10,129 @@ from typing import Any
 
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSIONS = {
-    "rv1909": {"name": "Reina-Valera 1909", "path": ROOT / "public" / "data" / "bible_rv1909.json"},
-    "default": {"name": "Reina-Valera (muestra)", "path": ROOT / "public" / "data" / "bible_demo.json"},
+DATA_DIR = ROOT / "public" / "data"
+CATALOG_PATH = DATA_DIR / "catalog.json"
+STOP_WORDS = {
+    "algo", "algunos", "alguno", "como", "con", "cual", "cuando", "de", "del",
+    "dice", "dicen", "dijo", "el", "ella", "ellas", "ellos", "en", "era", "es",
+    "esa", "ese", "eso", "esta", "este", "esto", "fue", "hace", "hay", "la",
+    "las", "lo", "los", "me", "mi", "mis", "no", "nos", "o", "para", "pero",
+    "por", "que", "se", "ser", "si", "sobre", "su", "sus", "te", "tiene", "un",
+    "una", "uno", "versiculo", "versiculos", "y",
 }
+BOOK_ALIASES = {"salmo": "salmos", "salmos": "salmos"}
 
 
-def _normalizar(texto: str) -> str:
+def normalizar(texto: str) -> str:
     texto = unicodedata.normalize("NFD", texto.casefold())
     texto = "".join(char for char in texto if unicodedata.category(char) != "Mn")
     return re.sub(r"[^a-z0-9 ]", " ", texto)
 
 
+def cargar_catalogo() -> dict[str, Any]:
+    with CATALOG_PATH.open(encoding="utf-8") as file:
+        return json.load(file)
+
+
+def _versiones() -> dict[str, dict[str, Any]]:
+    catalog = cargar_catalogo()
+    return {item["id"]: {**item, "path": DATA_DIR / item["file"]}
+            for item in catalog.get("versions", [])}
+
+
+def _version_info(version: str) -> dict[str, Any]:
+    info = _versiones().get(version)
+    if info is None:
+        raise ValueError(f"Versión desconocida: {version}")
+    return info
+
+
 def versiones_disponibles() -> list[dict[str, str]]:
-    """Devuelve únicamente las versiones con un archivo que contiene pasajes."""
+    """Lista solo colecciones que tengan un corpus JSON válido y no vacío."""
     disponibles = []
-    for key, info in VERSIONS.items():
+    for version, info in _versiones().items():
         try:
             with info["path"].open(encoding="utf-8") as file:
                 data = json.load(file)
             if isinstance(data, list) and data:
-                disponibles.append({"id": key, "name": info["name"]})
+                disponibles.append({
+                    "id": version,
+                    "name": info["name"],
+                    "translation_status": info.get("translation_status", "Por verificar"),
+                    "license_status": info.get("license_status", "Por verificar"),
+                })
         except (OSError, json.JSONDecodeError):
             continue
     return disponibles
 
 
-def cargar_versiculos(version: str = "default") -> list[dict[str, Any]]:
-    """Carga una versión disponible; no sustituye silenciosamente una versión."""
-    if version not in VERSIONS:
-        raise ValueError(f"Versión desconocida: {version}")
-    path = VERSIONS[version]["path"]
-    with path.open(encoding="utf-8") as file:
+def cargar_versiculos(version: str | None = None) -> list[dict[str, Any]]:
+    catalog = cargar_catalogo()
+    version = version or catalog.get("default_version")
+    info = _version_info(version)
+    with info["path"].open(encoding="utf-8") as file:
         data = json.load(file)
     if not isinstance(data, list) or not data:
-        raise ValueError(f"La versión {version} todavía no tiene datos.")
+        raise ValueError(f"La colección {version} todavía no tiene pasajes.")
     return data
 
 
-def buscar_referencia(referencia: str, version: str = "default") -> list[dict[str, Any]]:
-    """Busca referencias como 'Juan 3:16' o '1 Juan 4:8'."""
+def _clave_libro(libro: str) -> str:
+    clave = normalizar(libro).strip()
+    return BOOK_ALIASES.get(clave, clave)
+
+
+def buscar_referencia(referencia: str, version: str | None = None) -> list[dict[str, Any]]:
+    """Busca una cita exacta como 'Santiago 1:5', con o sin tildes."""
     match = re.fullmatch(r"\s*(.+?)\s+(\d+)\s*[:.]\s*(\d+)\s*", referencia)
     if not match:
         return []
-    book, chapter, verse = match.group(1), int(match.group(2)), int(match.group(3))
-    book_key = _normalizar(book).strip()
+    libro, capitulo, versiculo = match.group(1), int(match.group(2)), int(match.group(3))
+    libro_key = _clave_libro(libro)
     return [item for item in cargar_versiculos(version)
-            if _normalizar(str(item.get("book", ""))).strip() == book_key
-            and item.get("chapter") == chapter and item.get("verse") == verse]
+            if _clave_libro(str(item.get("book", ""))) == libro_key
+            and item.get("chapter") == capitulo and item.get("verse") == versiculo]
 
 
-def buscar_contexto(consulta: str, version: str = "default", limite: int = 5) -> list[dict[str, Any]]:
-    """Recupera pasajes candidatos por coincidencia léxica para dar contexto a IA."""
-    omitidas = {"porque", "como", "para", "pero", "sobre", "dice", "dicen", "esta", "este", "eso", "que", "los", "las", "una", "uno", "del", "con"}
-    terms = {term for term in _normalizar(consulta).split() if len(term) > 2 and term not in omitidas}
+def buscar_contexto(consulta: str, version: str | None = None, limite: int = 5) -> list[dict[str, Any]]:
+    """Busca candidatos por palabras del texto y temas editoriales del corpus."""
+    normalized_query = normalizar(consulta).strip()
+    terms = {term for term in normalized_query.split()
+             if len(term) > 2 and term not in STOP_WORDS}
     if not terms:
         return []
+
     scored = []
     for item in cargar_versiculos(version):
-        haystack = _normalizar(f"{item.get('book', '')} {item.get('text', '')}")
-        score = sum(1 for term in terms if term in haystack)
+        text = normalizar(f"{item.get('book', '')} {item.get('text', '')}")
+        topics = [normalizar(topic) for topic in item.get("topics", [])]
+        topic_text = " ".join(topics)
+        text_score = sum(1 for term in terms if term in text)
+        topic_score = 2 * sum(1 for term in terms if term in topic_text)
+        phrase_score = 3 * sum(1 for topic in topics if len(topic.split()) > 1 and topic in normalized_query)
+        score = text_score + topic_score + phrase_score
         if score:
             scored.append((score, item))
-    scored.sort(key=lambda pair: (-pair[0], pair[1].get("book", ""), pair[1].get("chapter", 0), pair[1].get("verse", 0)))
+
+    scored.sort(key=lambda pair: (-pair[0], pair[1].get("book", ""),
+                                  pair[1].get("chapter", 0), pair[1].get("verse", 0)))
     return [item for _, item in scored[:max(0, limite)]]
 
 
-def preparar_pregunta(consulta: str, version: str = "default") -> dict[str, Any]:
-    """Devuelve evidencia recuperada e indica cuándo hace falta el agente IA.
-
-    `needs_agent` es una señal para el orquestador, no una respuesta generada.
-    El agente debe distinguir texto bíblico, interpretación e incertidumbre.
-    """
-    referencia = buscar_referencia(consulta, version)
-    pasajes = referencia or buscar_contexto(consulta, version)
+def preparar_pregunta(consulta: str, version: str | None = None) -> dict[str, Any]:
+    """Clasifica la petición y prepara evidencia para la interfaz o el agente."""
+    catalog = cargar_catalogo()
+    version = version or catalog.get("default_version")
+    info = _version_info(version)
+    exactos = buscar_referencia(consulta, version)
+    pasajes = exactos or buscar_contexto(consulta, version)
     return {
         "question": consulta,
         "version": version,
+        "version_name": info["name"],
+        "source_status": info.get("source_status", "Por verificar"),
+        "license_status": info.get("license_status", "Por verificar"),
+        "match_type": "reference" if exactos else "description",
         "evidence": pasajes,
-        "needs_agent": not bool(referencia),
-        "reason": "pregunta de interpretación o búsqueda temática" if not referencia else None,
+        "needs_agent": bool(pasajes) and not bool(exactos),
     }
