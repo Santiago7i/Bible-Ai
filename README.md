@@ -9,7 +9,7 @@ Una Biblia interactiva para acompañar a las personas en la iglesia y en su estu
 1. La persona elige una versión y busca una cita, por ejemplo `Juan 3:16`.
 2. Biblia IA recupera el texto exacto de esa traducción y muestra su referencia.
 3. Si la persona describe lo que recuerda, por ejemplo «un versículo sobre falta de sabiduría», el buscador sugiere candidatos como Santiago 1:5.
-4. La persona puede pedir una explicación de IA. El servidor envía al modelo solo la pregunta y los candidatos recuperados; la interfaz conserva visibles las citas que sirven de evidencia.
+4. La persona inicia un chat de estudio con tono pastoral y hace preguntas de seguimiento. El servidor envía al modelo la conversación reciente y los candidatos recuperados; la interfaz conserva visibles las citas que sirven de evidencia.
 
 ## Memoria y agente
 

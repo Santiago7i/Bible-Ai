@@ -23,6 +23,9 @@ class AgentTests(unittest.TestCase):
         self.assertIn("No respondas solo sí o no", payload["instructions"])
         self.assertIn("frase de búsqueda", payload["instructions"])
         self.assertIn("no identifican al autor", payload["instructions"])
+        self.assertIn("acompañante pastoral cercano", payload["instructions"])
+        self.assertIn("no repitas el resumen anterior", payload["instructions"])
+        self.assertIn("sugerencia sencilla y concreta", payload["instructions"])
         self.assertEqual(payload["reasoning"], {"effort": "none"})
         self.assertEqual(payload["max_output_tokens"], 600)
 
