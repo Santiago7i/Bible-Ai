@@ -18,7 +18,7 @@ STOP_WORDS = {
     "esa", "ese", "eso", "esta", "este", "esto", "fue", "hace", "hay", "la",
     "las", "lo", "los", "me", "mi", "mis", "no", "nos", "o", "para", "pero",
     "por", "que", "se", "ser", "si", "sobre", "su", "sus", "te", "tiene", "un",
-    "una", "uno", "versiculo", "versiculos", "y",
+    "una", "uno", "versiculo", "versiculos", "y", "dios",
 }
 BOOK_ALIASES = {"salmo": "salmos", "salmos": "salmos"}
 
@@ -106,9 +106,10 @@ def buscar_contexto(consulta: str, version: str | None = None, limite: int = 5) 
     for item in cargar_versiculos(version):
         text = normalizar(f"{item.get('book', '')} {item.get('text', '')}")
         topics = [normalizar(topic) for topic in item.get("topics", [])]
-        topic_text = " ".join(topics)
-        text_score = sum(1 for term in terms if term in text)
-        topic_score = 2 * sum(1 for term in terms if term in topic_text)
+        text_terms = set(text.split())
+        topic_terms = {term for topic in topics for term in topic.split()}
+        text_score = sum(1 for term in terms if term in text_terms)
+        topic_score = 2 * sum(1 for term in terms if term in topic_terms)
         phrase_score = 3 * sum(1 for topic in topics if len(topic.split()) > 1 and topic in normalized_query)
         score = text_score + topic_score + phrase_score
         if score:

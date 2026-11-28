@@ -75,12 +75,29 @@ def generar_explicacion(pregunta: str, evidencia: list[dict[str, Any]]) -> str:
         with urlopen(request, timeout=20) as response:
             result = json.loads(response.read().decode("utf-8"))
     except HTTPError as error:
-        raise AgentProviderError(f"El proveedor de IA devolvió HTTP {error.code}.") from error
+        try:
+            body = error.read()
+            provider_error = json.loads(body.decode("utf-8"))
+            detail = provider_error.get("error", {}).get("message", "")
+        except (json.JSONDecodeError, UnicodeDecodeError, AttributeError):
+            detail = ""
+        finally:
+            error.close()
+        detail = " ".join(str(detail).split())[:240]
+        message = f"DeepSeek respondió HTTP {error.code}."
+        if detail:
+            message += f" {detail}"
+        raise AgentProviderError(message) from error
     except (URLError, TimeoutError) as error:
         raise AgentProviderError("No se pudo conectar con el proveedor de IA.") from error
     text = _extraer_texto(result)
     if not text:
-        raise AgentProviderError("El proveedor de IA no devolvió una explicación.")
+        detail = result.get("error", {}).get("message", "") if isinstance(result, dict) else ""
+        detail = " ".join(str(detail).split())[:240]
+        message = "DeepSeek no devolvió una explicación."
+        if detail:
+            message += f" {detail}"
+        raise AgentProviderError(message)
     return text
 
 

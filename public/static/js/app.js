@@ -65,14 +65,15 @@ function searchCorpus(corpus, query) {
         && item.chapter === Number(chapter) && item.verse === Number(verse)),
     };
   }
-  const ignored = new Set(['algo','algunos','alguno','como','con','cual','cuando','de','del','dice','dicen','dijo','el','ella','ellas','ellos','en','era','es','esa','ese','eso','esta','este','esto','fue','hace','hay','la','las','lo','los','me','mi','mis','no','nos','o','para','pero','por','que','se','ser','si','sobre','su','sus','te','tiene','un','una','uno','versiculo','versiculos','y']);
+  const ignored = new Set(['algo','algunos','alguno','como','con','cual','cuando','de','del','dice','dicen','dijo','dios','el','ella','ellas','ellos','en','era','es','esa','ese','eso','esta','este','esto','fue','hace','hay','la','las','lo','los','me','mi','mis','no','nos','o','para','pero','por','que','se','ser','si','sobre','su','sus','te','tiene','un','una','uno','versiculo','versiculos','y']);
   const terms = [...new Set(normalizedQuery.split(/\W+/).filter(term => term.length > 2 && !ignored.has(term)))];
   const verses = corpus.map(item => {
     const text = normalize(`${item.book} ${item.text}`);
     const topics = (item.topics || []).map(normalize);
-    const topicText = topics.join(' ');
-    const textScore = terms.filter(term => text.includes(term)).length;
-    const topicScore = 2 * terms.filter(term => topicText.includes(term)).length;
+    const textTerms = new Set(text.split(/\W+/));
+    const topicTerms = new Set(topics.flatMap(topic => topic.split(/\W+/)));
+    const textScore = terms.filter(term => textTerms.has(term)).length;
+    const topicScore = 2 * terms.filter(term => topicTerms.has(term)).length;
     const phraseScore = 3 * topics.filter(topic => topic.split(' ').length > 1 && normalizedQuery.includes(topic)).length;
     return { item, score: textScore + topicScore + phraseScore };
   }).filter(row => row.score > 0).sort((a,b) => b.score - a.score).slice(0,5).map(row => row.item);

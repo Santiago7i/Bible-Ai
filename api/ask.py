@@ -25,8 +25,8 @@ class handler(BaseHTTPRequestHandler):
             return self.respond(200, result)
         except AgentNotConfiguredError:
             return self.respond(503, {"error": "El asistente de IA aún no está configurado en el servidor."})
-        except AgentProviderError:
-            return self.respond(502, {"error": "No se pudo generar la explicación ahora. Inténtalo más tarde."})
+        except AgentProviderError as error:
+            return self.respond(502, {"error": str(error)})
         except (ValueError, json.JSONDecodeError):
             return self.respond(400, {"error": "La petición no tiene un formato válido."})
 

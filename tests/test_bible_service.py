@@ -27,6 +27,12 @@ class BibleSearchTests(unittest.TestCase):
         verses = buscar_contexto("cuando me falta sabiduría, qué hago", "demo-es")
         self.assertEqual((verses[0]["book"], verses[0]["verse"]), ("Santiago", 5))
 
+    def test_descriptive_question_does_not_return_verses_for_generic_word_god(self):
+        verses = buscar_contexto("como es eso de falta de sabiduria pedirsela a Dios?", "demo-es")
+        self.assertEqual([(verse["book"], verse["chapter"], verse["verse"]) for verse in verses], [
+            ("Santiago", 1, 5),
+        ])
+
     def test_existing_famous_references_remain_searchable(self):
         for reference, book, chapter, verse in [
             ("Juan 3:16", "Juan", 3, 16),

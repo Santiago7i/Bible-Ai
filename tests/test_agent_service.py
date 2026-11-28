@@ -1,6 +1,8 @@
 import json
 import unittest
 from unittest.mock import MagicMock, patch
+from urllib.error import HTTPError
+from io import BytesIO
 
 from services.agent_service import (
     AgentNotConfiguredError,
@@ -38,6 +40,16 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(request.call_args.args[0].full_url, "https://api.deepseek.com/responses")
         self.assertEqual(request.call_args.args[0].headers["Authorization"], "Bearer test-key")
         self.assertNotIn("test-key", request.call_args.args[0].data.decode("utf-8"))
+
+    def test_provider_error_explains_http_rejection_without_exposing_key(self):
+        error = HTTPError(
+            "https://api.deepseek.com/responses", 402, "Payment Required", {},
+            BytesIO(b'{"error":{"message":"Insufficient Balance"}}'),
+        )
+        with patch.dict("os.environ", {"DEEPSEEK_API_KEY": "secret-test-key"}):
+            with patch("services.agent_service.urlopen", side_effect=error):
+                with self.assertRaisesRegex(RuntimeError, "HTTP 402.*Insufficient Balance"):
+                    generar_explicacion("¿Qué significa?", [{"book": "Santiago", "chapter": 1, "verse": 5, "text": "Texto"}])
 
     def test_question_response_preserves_citation_and_pending_source_status(self):
         with patch("services.agent_service.generar_explicacion", return_value="Dios invita a pedir sabiduría."):
