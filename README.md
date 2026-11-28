@@ -29,7 +29,7 @@ Abre `http://localhost:8000`. Prueba `Juan 3:16` o la descripción «como es el 
 
 El frontend está en `public/` y `vercel.json` indica a Vercel que publique esa carpeta como sitio estático. `api/ask.py` es la función Python que prepara evidencia y llama al modelo cuando la persona lo solicita. En Vercel, importa este repositorio con **Add New → Project** y deja el **Root Directory** en la raíz del repositorio. Después agrega `DEEPSEEK_API_KEY` en **Project Settings → Environment Variables**; selecciona Production (y Preview si lo usas). `DEEPSEEK_MODEL` es opcional y por defecto usa `deepseek-flash`. La clave permanece en el servidor.
 
-Las llamadas de explicación usan la API de DeepSeek y se cobran según la cuenta y el modelo configurado; solo se realizan cuando se pulsa **Explicar contexto con IA**. Después de guardar o cambiar una variable en Vercel, vuelve a desplegar el proyecto para que la función la reciba.
+Cada turno del chat usa la API de DeepSeek y se cobra según la cuenta y el modelo configurado. Después de guardar o cambiar una variable en Vercel, vuelve a desplegar el proyecto para que la función la reciba.
 
 ## Estructura del proyecto
 
@@ -62,7 +62,7 @@ Biblia-IA/
 
 ### Cómo funciona la demo
 
-En local, el navegador carga `public/index.html`; `app.py` sirve `/api/search` y `/api/ask`. En Vercel, el navegador lee los archivos estáticos de `public/` y `/api/ask` corre como función Python. La búsqueda descriptiva puntúa el texto y los temas asociados a cada pasaje; el modelo solo explica candidatos recuperados. No hay memoria persistente aún.
+En local, el navegador carga `public/index.html`; `app.py` sirve `/api/search` y `/api/ask`. En Vercel, el navegador lee los archivos estáticos de `public/` y `/api/ask` corre como función Python. Los versículos del mismo libro y capítulo aparecen agrupados. El chat mantiene hasta cuatro intercambios en memoria del navegador y manda al servidor el historial junto con los pasajes recuperados por la búsqueda inicial. El historial se pierde al recargar o iniciar otra búsqueda; no hay memoria persistente.
 
 ## Estado actual
 

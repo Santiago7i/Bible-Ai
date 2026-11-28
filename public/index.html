@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f8f6f0"><title>Biblia IA — Explora la Palabra</title>
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('biblia-theme')||'light'}catch{}</script>
-  <link rel="stylesheet" href="static/css/styles.css?v=2">
+  <link rel="stylesheet" href="static/css/styles.css?v=3">
 </head>
 <body>
   <header class="top"><a class="brand" href="./"><span class="mark">✦</span>Biblia IA</a><div class="header-actions"><div class="nav">Una nueva forma de <strong>acercarte a la Palabra</strong></div><button class="theme-toggle" id="theme-toggle" type="button" aria-label="Activar modo oscuro" title="Activar modo oscuro"><span id="theme-icon" aria-hidden="true">☾</span><span class="toggle-label">Modo oscuro</span></button></div></header>
@@ -13,10 +13,17 @@
     <form class="searchbox" id="search-form"><span class="search-icon" aria-hidden="true">⌕</span><input id="query" placeholder="Escribe una cita o lo que recuerdas…" aria-label="Cita o descripción de un pasaje" autocomplete="off"><select id="version" aria-label="Versión"><option value="demo-es">Muestra en español · por verificar</option></select><button class="search-button">Buscar <span aria-hidden="true">→</span></button></form>
     <div class="hint">Prueba <button type="button" data-query="Juan 3:16">Juan 3:16</button> o <button type="button" data-query="como es el versiculo que dice algo sobre que si uno hace falta de sabiduria">un versículo sobre sabiduría</button></div>
     <div class="content"><div class="status" id="status" aria-live="polite"></div><div class="results" id="results"></div>
+      <section class="chat-panel" id="chat-panel" aria-label="Chat de estudio bíblico" hidden>
+        <header class="chat-heading"><div><div class="eyebrow">Conversación de estudio</div><h2>Pregunta sobre estos pasajes</h2></div><span class="chat-memory">Solo durante esta sesión</span></header>
+        <p class="chat-scope" id="chat-scope"></p>
+        <div class="chat-messages" id="chat-messages" role="log" aria-live="polite" aria-relevant="additions"></div>
+        <form class="chat-form" id="chat-form"><label class="sr-only" for="chat-input">Escribe una pregunta de seguimiento</label><input id="chat-input" maxlength="500" placeholder="¿Qué más quieres entender?" autocomplete="off" required><button class="search-button" id="chat-send" type="submit">Enviar <span aria-hidden="true">→</span></button></form>
+        <p class="chat-note">El chat usa los pasajes de esta búsqueda. Para explorar otro tema, inicia una búsqueda nueva.</p>
+      </section>
       <div class="section-title">Una idea para el siguiente paso</div>
-      <section class="question-card"><h2>Pregunta. Comprende. Profundiza.</h2><p>Describe lo que recuerdas y Biblia IA sugerirá pasajes de la muestra. Puedes pedir una explicación con IA desde cada resultado; para activarla, el servidor necesita una clave configurada de forma privada.</p><div class="tags"><span class="tag">Pasajes como fuente</span><span class="tag">Contexto bíblico</span><span class="tag">Interpretación transparente</span></div></section>
+      <section class="question-card"><h2>Pregunta. Comprende. Profundiza.</h2><p>Describe lo que recuerdas y Biblia IA sugerirá pasajes de la muestra. Inicia un chat para recibir una explicación y seguir preguntando sobre el mismo contexto bíblico.</p><div class="tags"><span class="tag">Pasajes como fuente</span><span class="tag">Contexto bíblico</span><span class="tag">Interpretación transparente</span></div></section>
     </div><footer class="footer">Una primera demo de <span>🕊</span> Biblia IA · Proyecto en desarrollo</footer>
   </main>
-  <script src="static/js/app.js?v=2" defer></script>
+  <script src="static/js/app.js?v=3" defer></script>
 </body>
 </html>

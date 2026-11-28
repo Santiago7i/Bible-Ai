@@ -4,6 +4,13 @@ const versionSelect = document.querySelector('#version');
 const results = document.querySelector('#results');
 const status = document.querySelector('#status');
 const themeToggle = document.querySelector('#theme-toggle');
+const chatPanel = document.querySelector('#chat-panel');
+const chatScope = document.querySelector('#chat-scope');
+const chatMessages = document.querySelector('#chat-messages');
+const chatForm = document.querySelector('#chat-form');
+const chatInput = document.querySelector('#chat-input');
+const chatSend = document.querySelector('#chat-send');
+let activeChat = null;
 let catalog = {
   default_version: 'demo-es',
   versions: [{
@@ -95,8 +102,35 @@ async function searchStatic(query, versionId) {
   };
 }
 
+function groupVerses(verses) {
+  const ordered = [...verses].sort((a, b) =>
+    a.book.localeCompare(b.book, 'es') || a.chapter - b.chapter || a.verse - b.verse
+  );
+  const groups = [];
+  ordered.forEach(verse => {
+    const group = groups.at(-1);
+    if (group && group.book === verse.book && group.chapter === verse.chapter) {
+      group.verses.push(verse);
+    } else {
+      groups.push({ book: verse.book, chapter: verse.chapter, verses: [verse] });
+    }
+  });
+  return groups.map(group => {
+    const numbers = group.verses.map(verse => Number(verse.verse));
+    const contiguous = numbers.every((number, index) => index === 0 || number === numbers[index - 1] + 1);
+    const range = contiguous
+      ? (numbers.length > 1 ? `${numbers[0]}–${numbers.at(-1)}` : String(numbers[0]))
+      : numbers.join(', ');
+    return { ...group, reference: `${group.book} ${group.chapter}:${range}` };
+  });
+}
+
 function renderResults(data, query) {
   const verses = data.verses || [];
+  const groups = groupVerses(verses);
+  activeChat = null;
+  chatPanel.hidden = true;
+  chatMessages.replaceChildren();
   status.textContent = verses.length
     ? `${verses.length} pasaje${verses.length === 1 ? '' : 's'} candidato${verses.length === 1 ? '' : 's'} · muestra de prueba`
     : '';
@@ -109,20 +143,14 @@ function renderResults(data, query) {
     : '¿Quizá te refieres a uno de estos pasajes?';
   const versionName = data.version_name || versionSelect.selectedOptions[0]?.textContent || 'Muestra de prueba';
   const sourceNote = `${versionName} · fuente y licencia pendientes de verificar`;
-  results.innerHTML = `<div class="result-heading">${heading}</div>` + verses.map((verse, index) => `
+  results.innerHTML = `<div class="result-heading">${heading}</div>` + groups.map(group => `
     <article class="verse">
-      <div class="ref">${safeText(verse.book)} ${Number(verse.chapter)}:${Number(verse.verse)}</div>
-      <div class="text">${safeText(verse.text)}</div>
+      <div class="ref">${safeText(group.reference)}</div>
+      <div class="group-text">${group.verses.map(verse => `<p><sup>${Number(verse.verse)}</sup>${safeText(verse.text)}</p>`).join('')}</div>
       <div class="source">${safeText(sourceNote)}</div>
-      <div class="verse-actions">
-        <button class="ask-button" type="button" data-ask-index="${index}">Explicar contexto con IA</button>
-        <span class="agent-warning">La explicación usa los pasajes candidatos como evidencia.</span>
-      </div>
-      <div class="agent-answer" id="answer-${index}" aria-live="polite" hidden></div>
     </article>`).join('');
-  results.querySelectorAll('[data-ask-index]').forEach(button => {
-    button.addEventListener('click', () => askAgent(query, button.dataset.askIndex, button));
-  });
+  results.insertAdjacentHTML('beforeend', `<div class="chat-launch"><button class="ask-button" id="chat-start" type="button">Iniciar chat sobre estos pasajes</button><span>Pregunta y continúa la conversación con la IA.</span></div>`);
+  document.querySelector('#chat-start').addEventListener('click', () => startChat(query, groups));
 }
 
 async function search(value) {
@@ -131,6 +159,8 @@ async function search(value) {
   input.value = query;
   status.textContent = 'Buscando en la muestra…';
   results.replaceChildren();
+  chatPanel.hidden = true;
+  activeChat = null;
   try {
     const params = new URLSearchParams({ q: query, version: versionSelect.value });
     const response = await fetch(new URL(`api/search?${params}`, document.baseURI));
@@ -151,17 +181,52 @@ async function search(value) {
   }
 }
 
-async function askAgent(question, index, button) {
-  const answerBox = document.querySelector(`#answer-${index}`);
-  button.disabled = true;
-  button.textContent = 'Preparando explicación…';
-  answerBox.hidden = false;
-  answerBox.textContent = 'Revisando los pasajes recuperados…';
+function addChatMessage(role, content, pending = false) {
+  const message = document.createElement('article');
+  message.className = `chat-message chat-message--${role}${pending ? ' chat-message--pending' : ''}`;
+  const label = document.createElement('div');
+  label.className = 'chat-message-label';
+  label.textContent = role === 'assistant' ? 'Biblia IA' : 'Tú';
+  const text = document.createElement('p');
+  text.textContent = content;
+  message.append(label, text);
+  chatMessages.append(message);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+  return message;
+}
+
+async function startChat(question, groups) {
+  activeChat = {
+    contextQuestion: question,
+    version: versionSelect.value,
+    history: [],
+  };
+  chatMessages.replaceChildren();
+  chatScope.textContent = `Pasajes en contexto: ${groups.map(group => group.reference).join(' · ')}`;
+  chatPanel.hidden = false;
+  await sendChatMessage(question);
+  chatInput.focus();
+}
+
+async function sendChatMessage(value) {
+  const question = value.trim();
+  if (!question || !activeChat) return;
+  const previousHistory = [...activeChat.history];
+  addChatMessage('user', question);
+  const pending = addChatMessage('assistant', 'Revisando los pasajes y el hilo de la conversación…', true);
+  chatInput.value = '';
+  chatInput.disabled = true;
+  chatSend.disabled = true;
   try {
     const response = await fetch(new URL('api/ask', document.baseURI), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, version: versionSelect.value }),
+      body: JSON.stringify({
+        question,
+        context_question: activeChat.contextQuestion,
+        version: activeChat.version,
+        history: previousHistory,
+      }),
     });
     const body = await response.text();
     let data;
@@ -174,12 +239,20 @@ async function askAgent(question, index, button) {
       throw new Error('El servidor de IA devolvió una respuesta que no se pudo leer.');
     }
     if (!response.ok) throw new Error(data.error || 'No pude generar la explicación.');
-    answerBox.textContent = data.answer;
+    pending.remove();
+    addChatMessage('assistant', data.answer);
+    activeChat.history = [
+      ...previousHistory,
+      { role: 'user', content: question },
+      { role: 'assistant', content: data.answer },
+    ].slice(-8);
   } catch (error) {
-    answerBox.textContent = error.message;
+    pending.remove();
+    addChatMessage('assistant', error.message);
   } finally {
-    button.disabled = false;
-    button.textContent = 'Explicar contexto con IA';
+    chatInput.disabled = false;
+    chatSend.disabled = false;
+    chatInput.focus();
   }
 }
 
@@ -189,5 +262,9 @@ form.addEventListener('submit', event => {
 });
 document.querySelectorAll('[data-query]').forEach(button => {
   button.addEventListener('click', () => search(button.dataset.query));
+});
+chatForm.addEventListener('submit', event => {
+  event.preventDefault();
+  sendChatMessage(chatInput.value);
 });
 loadCatalog();

@@ -21,7 +21,22 @@ class AgentTests(unittest.TestCase):
         self.assertIn("No inventes citas", payload["instructions"])
         self.assertIn("No respondas solo sí o no", payload["instructions"])
         self.assertIn("frase de búsqueda", payload["instructions"])
-        self.assertEqual(payload["max_output_tokens"], 280)
+        self.assertEqual(payload["max_output_tokens"], 360)
+
+    def test_payload_carries_chat_history_but_keeps_passages_as_evidence(self):
+        evidence = [{"book": "Santiago", "chapter": 1, "verse": 5, "text": "Texto bíblico."}]
+        history = [
+            {"role": "user", "content": "¿Qué significa pedir sabiduría?"},
+            {"role": "assistant", "content": "Una respuesta previa."},
+        ]
+        payload = construir_payload(
+            "¿Y cómo se aplica?", evidence, "test-model", history, "falta de sabiduría"
+        )
+        self.assertIn("Santiago 1:5", payload["input"][0]["content"])
+        self.assertEqual(payload["input"][1:], history + [
+            {"role": "user", "content": "¿Y cómo se aplica?"},
+        ])
+        self.assertIn("no es evidencia bíblica", payload["instructions"])
 
     def test_agent_requires_server_side_api_key(self):
         with patch.dict("os.environ", {}, clear=True):
@@ -58,6 +73,22 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(result["evidence"][0]["book"], "Santiago")
         self.assertEqual(result["evidence"][0]["verse"], 5)
         self.assertIn("Pendiente", result["source_status"])
+
+    def test_follow_up_keeps_retrieved_passages_from_initial_search(self):
+        history = [{"role": "user", "content": "¿Qué dice el pasaje?"}]
+        with patch("services.agent_service.generar_explicacion", return_value="Explicación de seguimiento.") as generate:
+            result = responder_pregunta(
+                "¿Y por qué dice que pida con fe?", "demo-es",
+                "falta de sabiduría sin dudar", history,
+            )
+        self.assertEqual(
+            [(item["book"], item["chapter"], item["verse"]) for item in result["evidence"]],
+            [("Santiago", 1, 5), ("Santiago", 1, 6)],
+        )
+        generate.assert_called_once_with(
+            "¿Y por qué dice que pida con fe?", result["evidence"], history,
+            "falta de sabiduría sin dudar",
+        )
 
 
 if __name__ == "__main__":
