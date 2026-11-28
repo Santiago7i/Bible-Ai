@@ -63,7 +63,8 @@ def construir_payload(
         "model": modelo,
         "instructions": INSTRUCTIONS,
         "input": "\n".join(conversation),
-        "max_output_tokens": 360,
+        "reasoning": {"effort": "none"},
+        "max_output_tokens": 600,
     }
 
 
@@ -143,9 +144,13 @@ def generar_explicacion(
     if not text:
         detail = _mensaje_error(result)
         state = result.get("status")
+        incomplete = result.get("incomplete_details")
+        reason = incomplete.get("reason", "") if isinstance(incomplete, dict) else ""
         message = "DeepSeek no devolvió texto de respuesta"
         if state:
             message += f" (estado: {str(state)[:40]})"
+        if reason:
+            message += f"; motivo: {str(reason)[:80]}"
         message += "."
         if detail:
             message += f" {detail}"

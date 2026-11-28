@@ -23,7 +23,8 @@ class AgentTests(unittest.TestCase):
         self.assertIn("No respondas solo sí o no", payload["instructions"])
         self.assertIn("frase de búsqueda", payload["instructions"])
         self.assertIn("no identifican al autor", payload["instructions"])
-        self.assertEqual(payload["max_output_tokens"], 360)
+        self.assertEqual(payload["reasoning"], {"effort": "none"})
+        self.assertEqual(payload["max_output_tokens"], 600)
 
     def test_payload_carries_chat_history_but_keeps_passages_as_evidence(self):
         evidence = [{"book": "Santiago", "chapter": 1, "verse": 5, "text": "Texto bíblico."}]
@@ -60,12 +61,15 @@ class AgentTests(unittest.TestCase):
         self.assertNotIn("test-key", request.call_args.args[0].data.decode("utf-8"))
 
     def test_empty_or_unexpected_provider_output_returns_clear_provider_error(self):
-        empty_response = {"status": "failed", "output": [], "error": None}
+        empty_response = {
+            "status": "incomplete", "output": [], "error": None,
+            "incomplete_details": {"reason": "max_output_tokens"},
+        }
         fake_response = MagicMock()
         fake_response.__enter__.return_value.read.return_value = json.dumps(empty_response).encode("utf-8")
         with patch.dict("os.environ", {"DEEPSEEK_API_KEY": "test-key"}):
             with patch("services.agent_service.urlopen", return_value=fake_response):
-                with self.assertRaisesRegex(AgentProviderError, "estado: failed"):
+                with self.assertRaisesRegex(AgentProviderError, "incomplete.*max_output_tokens"):
                     generar_explicacion("Pregunta", [{"book": "Santiago", "chapter": 1, "verse": 5, "text": "Texto"}])
 
     def test_provider_error_explains_http_rejection_without_exposing_key(self):
