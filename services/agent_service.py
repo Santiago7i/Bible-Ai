@@ -29,7 +29,10 @@ INSTRUCTIONS = (
     "respondas solo sí o no, no te limites a repetir la referencia y no inventes información. "
     "El historial previo ayuda a mantener el hilo, pero no es evidencia bíblica: verifica las "
     "afirmaciones anteriores contra los pasajes incluidos. Si una pregunta nueva requiere otros "
-    "pasajes que no están aquí, dilo y sugiere iniciar otra búsqueda. "
+    "pasajes que no están aquí, dilo y sugiere iniciar otra búsqueda. Si preguntan quién habla, "
+    "distingue la voz de la carta de Dios como destinatario de la petición. No afirmes como hecho "
+    "histórico que el Santiago mencionado en la atribución tradicional escribió la carta; aclara "
+    "que esos versículos por sí solos no identifican al autor. "
     "Da una explicación útil de 2 a 4 oraciones, aproximadamente 45 a 90 palabras."
 )
 

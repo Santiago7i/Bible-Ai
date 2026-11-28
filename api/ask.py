@@ -1,6 +1,7 @@
 """Vercel Function: explicación breve apoyada en pasajes recuperados."""
 
 import json
+import traceback
 from http.server import BaseHTTPRequestHandler
 
 from services.agent_service import (
@@ -49,6 +50,7 @@ class handler(BaseHTTPRequestHandler):
             return self.respond(400, {"error": "La petición no tiene un formato válido."})
         except Exception as error:
             print(f"Error no controlado en /api/ask: {type(error).__name__}")
+            traceback.print_exc()
             return self.respond(500, {"error": "La función de IA tuvo un error interno. Revisa los registros de api/ask en Vercel."})
 
     def do_GET(self):

@@ -21,6 +21,7 @@ class AgentTests(unittest.TestCase):
         self.assertIn("No inventes citas", payload["instructions"])
         self.assertIn("No respondas solo sí o no", payload["instructions"])
         self.assertIn("frase de búsqueda", payload["instructions"])
+        self.assertIn("no identifican al autor", payload["instructions"])
         self.assertEqual(payload["max_output_tokens"], 360)
 
     def test_payload_carries_chat_history_but_keeps_passages_as_evidence(self):

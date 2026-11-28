@@ -208,11 +208,11 @@ async function startChat(question, groups) {
   chatInput.focus();
 }
 
-async function sendChatMessage(value) {
+async function sendChatMessage(value, options = {}) {
   const question = value.trim();
   if (!question || !activeChat) return;
   const previousHistory = [...activeChat.history];
-  addChatMessage('user', question);
+  if (!options.skipUserBubble) addChatMessage('user', question);
   const pending = addChatMessage('assistant', 'Revisando los pasajes y el hilo de la conversación…', true);
   chatInput.value = '';
   chatInput.disabled = true;
@@ -248,7 +248,16 @@ async function sendChatMessage(value) {
     ].slice(-8);
   } catch (error) {
     pending.remove();
-    addChatMessage('assistant', error.message);
+    const errorMessage = addChatMessage('assistant', error.message);
+    const retry = document.createElement('button');
+    retry.className = 'chat-retry';
+    retry.type = 'button';
+    retry.textContent = 'Reintentar';
+    retry.addEventListener('click', () => {
+      errorMessage.remove();
+      sendChatMessage(question, { skipUserBubble: true });
+    });
+    errorMessage.append(retry);
   } finally {
     chatInput.disabled = false;
     chatSend.disabled = false;
