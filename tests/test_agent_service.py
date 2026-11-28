@@ -28,11 +28,13 @@ class AgentTests(unittest.TestCase):
         response_payload = {"output": [{"type": "message", "content": [{"type": "output_text", "text": "Respuesta basada en el pasaje."}]}]}
         fake_response = MagicMock()
         fake_response.__enter__.return_value.read.return_value = json.dumps(response_payload).encode("utf-8")
-        with patch.dict("os.environ", {"OPENAI_API_KEY": "test-key", "OPENAI_MODEL": "test-model"}):
+        with patch.dict("os.environ", {"DEEPSEEK_API_KEY": "test-key", "DEEPSEEK_MODEL": "test-model"}):
             with patch("services.agent_service.urlopen", return_value=fake_response) as request:
                 result = generar_explicacion("¿Qué dice Santiago?", [{"book": "Santiago", "chapter": 1, "verse": 5, "text": "Texto"}])
         self.assertEqual(result, "Respuesta basada en el pasaje.")
         self.assertEqual(request.call_count, 1)
+        self.assertEqual(request.call_args.args[0].full_url, "https://api.deepseek.com/responses")
+        self.assertEqual(request.call_args.args[0].headers["Authorization"], "Bearer test-key")
         self.assertNotIn("test-key", request.call_args.args[0].data.decode("utf-8"))
 
     def test_question_response_preserves_citation_and_pending_source_status(self):

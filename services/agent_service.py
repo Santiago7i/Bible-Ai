@@ -57,13 +57,13 @@ def _extraer_texto(respuesta: dict[str, Any]) -> str:
 
 
 def generar_explicacion(pregunta: str, evidencia: list[dict[str, Any]]) -> str:
-    api_key = os.environ.get("OPENAI_API_KEY")
+    api_key = os.environ.get("DEEPSEEK_API_KEY")
     if not api_key:
-        raise AgentNotConfiguredError("Falta configurar OPENAI_API_KEY en el entorno del servidor.")
-    model = os.environ.get("OPENAI_MODEL", "gpt-6.2-sol")
+        raise AgentNotConfiguredError("Falta configurar DEEPSEEK_API_KEY en el entorno del servidor.")
+    model = os.environ.get("DEEPSEEK_MODEL", "deepseek-flash")
     payload = construir_payload(pregunta, evidencia, model)
     request = Request(
-        "https://api.openai.com/v1/responses",
+        "https://api.deepseek.com/responses",
         data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
         headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
         method="POST",

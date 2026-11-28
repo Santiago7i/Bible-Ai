@@ -23,13 +23,13 @@ La demo web corre con Python y no requiere instalar dependencias:
 python app.py
 ```
 
-Abre `http://localhost:8000`. Prueba `Juan 3:16` o la descripción «como es el versiculo que dice algo sobre que si uno hace falta de sabiduria». La búsqueda de pasajes funciona sin claves externas. Para generar explicaciones con IA, define `OPENAI_API_KEY` en el entorno del servidor; puedes cambiar el modelo con `OPENAI_MODEL`. No guardes la clave en archivos públicos ni en JavaScript. El modo oscuro recuerda la preferencia en ese navegador.
+Abre `http://localhost:8000`. Prueba `Juan 3:16` o la descripción «como es el versiculo que dice algo sobre que si uno hace falta de sabiduria». La búsqueda de pasajes funciona sin claves externas. Para generar explicaciones con IA, define `DEEPSEEK_API_KEY` en el entorno del servidor; puedes cambiar el modelo con `DEEPSEEK_MODEL` (por defecto `deepseek-flash`). No guardes la clave en archivos públicos ni en JavaScript. El modo oscuro recuerda la preferencia en ese navegador.
 
 ## Publicar en Vercel
 
-El frontend está en `public/` y `vercel.json` indica a Vercel que publique esa carpeta como sitio estático. `api/ask.py` es la función Python que prepara evidencia y llama al modelo cuando la persona lo solicita. En Vercel, importa este repositorio con **Add New → Project** y deja el **Root Directory** en la raíz del repositorio. Después agrega `OPENAI_API_KEY` en **Project Settings → Environment Variables**; `OPENAI_MODEL` es opcional. La clave permanece en el servidor.
+El frontend está en `public/` y `vercel.json` indica a Vercel que publique esa carpeta como sitio estático. `api/ask.py` es la función Python que prepara evidencia y llama al modelo cuando la persona lo solicita. En Vercel, importa este repositorio con **Add New → Project** y deja el **Root Directory** en la raíz del repositorio. Después agrega `DEEPSEEK_API_KEY` en **Project Settings → Environment Variables**; selecciona Production (y Preview si lo usas). `DEEPSEEK_MODEL` es opcional y por defecto usa `deepseek-flash`. La clave permanece en el servidor.
 
-Las llamadas de explicación usan la API de OpenAI y se cobran según la cuenta y el modelo configurado; solo se realizan cuando se pulsa **Explicar contexto con IA**.
+Las llamadas de explicación usan la API de DeepSeek y se cobran según la cuenta y el modelo configurado; solo se realizan cuando se pulsa **Explicar contexto con IA**. Después de guardar o cambiar una variable en Vercel, vuelve a desplegar el proyecto para que la función la reciba.
 
 ## Estructura del proyecto
 
