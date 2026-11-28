@@ -51,7 +51,9 @@ class handler(BaseHTTPRequestHandler):
         except Exception as error:
             print(f"Error no controlado en /api/ask: {type(error).__name__}")
             traceback.print_exc()
-            return self.respond(500, {"error": "La función de IA tuvo un error interno. Revisa los registros de api/ask en Vercel."})
+            return self.respond(500, {
+                "error": f"La función de IA tuvo un error interno ({type(error).__name__}). Revisa los registros de api/ask en Vercel."
+            })
 
     def do_GET(self):
         return self.respond(405, {"error": "Usa POST para enviar una pregunta."})

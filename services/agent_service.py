@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 from typing import Any
+from http.client import HTTPException
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -48,30 +49,52 @@ def construir_payload(
         "reference": f"{item.get('book')} {item.get('chapter')}:{item.get('verse')}",
         "text": item.get("text", ""),
     } for item in evidencia]
-    entrada = [{
-        "role": "user",
-        "content": "Búsqueda inicial: " + (pregunta_contexto or pregunta) +
-                   "\n\nPasajes disponibles:\n" + json.dumps(contexto, ensure_ascii=False),
-    }]
-    entrada.extend(historial or [])
-    entrada.append({"role": "user", "content": pregunta})
+    conversation = [
+        "Búsqueda inicial: " + (pregunta_contexto or pregunta),
+        "\nPasajes disponibles:\n" + json.dumps(contexto, ensure_ascii=False),
+    ]
+    if historial:
+        conversation.append("\nHistorial de la conversación:")
+        for turn in historial:
+            speaker = "Persona" if turn["role"] == "user" else "Biblia IA"
+            conversation.append(f"{speaker}: {turn['content']}")
+    conversation.append(f"\nPregunta actual: {pregunta}")
     return {
         "model": modelo,
         "instructions": INSTRUCTIONS,
-        "input": entrada,
+        "input": "\n".join(conversation),
         "max_output_tokens": 360,
     }
 
 
 def _extraer_texto(respuesta: dict[str, Any]) -> str:
     partes = []
-    for item in respuesta.get("output", []):
+    output = respuesta.get("output")
+    if not isinstance(output, list):
+        return ""
+    for item in output:
+        if not isinstance(item, dict):
+            continue
         if item.get("type") != "message":
             continue
-        for content in item.get("content", []):
+        contents = item.get("content")
+        if not isinstance(contents, list):
+            continue
+        for content in contents:
+            if not isinstance(content, dict):
+                continue
             if content.get("type") == "output_text" and content.get("text"):
                 partes.append(content["text"])
     return "\n".join(partes).strip()
+
+
+def _mensaje_error(respuesta: Any) -> str:
+    if not isinstance(respuesta, dict):
+        return ""
+    detail = respuesta.get("error")
+    if isinstance(detail, dict):
+        detail = detail.get("message", "")
+    return " ".join(detail.split())[:240] if isinstance(detail, str) else ""
 
 
 def generar_explicacion(
@@ -93,28 +116,37 @@ def generar_explicacion(
     )
     try:
         with urlopen(request, timeout=20) as response:
-            result = json.loads(response.read().decode("utf-8"))
+            raw_response = response.read()
+        result = json.loads(raw_response.decode("utf-8"))
     except HTTPError as error:
         try:
             body = error.read()
             provider_error = json.loads(body.decode("utf-8"))
-            detail = provider_error.get("error", {}).get("message", "")
+            detail = _mensaje_error(provider_error)
         except (json.JSONDecodeError, UnicodeDecodeError, AttributeError):
             detail = ""
         finally:
             error.close()
-        detail = " ".join(str(detail).split())[:240]
         message = f"DeepSeek respondió HTTP {error.code}."
         if detail:
             message += f" {detail}"
         raise AgentProviderError(message) from error
-    except (URLError, TimeoutError) as error:
-        raise AgentProviderError("No se pudo conectar con el proveedor de IA.") from error
+    except (URLError, TimeoutError, OSError, HTTPException) as error:
+        raise AgentProviderError(
+            f"No se pudo completar la conexión con DeepSeek ({type(error).__name__})."
+        ) from error
+    except (json.JSONDecodeError, UnicodeDecodeError) as error:
+        raise AgentProviderError("DeepSeek devolvió una respuesta que no era JSON válido.") from error
+    if not isinstance(result, dict):
+        raise AgentProviderError("DeepSeek devolvió una respuesta con formato inesperado.")
     text = _extraer_texto(result)
     if not text:
-        detail = result.get("error", {}).get("message", "") if isinstance(result, dict) else ""
-        detail = " ".join(str(detail).split())[:240]
-        message = "DeepSeek no devolvió una explicación."
+        detail = _mensaje_error(result)
+        state = result.get("status")
+        message = "DeepSeek no devolvió texto de respuesta"
+        if state:
+            message += f" (estado: {str(state)[:40]})"
+        message += "."
         if detail:
             message += f" {detail}"
         raise AgentProviderError(message)

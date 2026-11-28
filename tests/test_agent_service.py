@@ -5,6 +5,7 @@ from urllib.error import HTTPError
 from io import BytesIO
 
 from services.agent_service import (
+    AgentProviderError,
     AgentNotConfiguredError,
     construir_payload,
     generar_explicacion,
@@ -16,8 +17,8 @@ class AgentTests(unittest.TestCase):
     def test_prompt_contains_only_retrieved_evidence(self):
         evidence = [{"book": "Santiago", "chapter": 1, "verse": 5, "text": "Texto de prueba."}]
         payload = construir_payload("¿Qué dice sobre sabiduría?", evidence, "test-model")
-        self.assertIn("Santiago 1:5", payload["input"][0]["content"])
-        self.assertIn("Texto de prueba", payload["input"][0]["content"])
+        self.assertIn("Santiago 1:5", payload["input"])
+        self.assertIn("Texto de prueba", payload["input"])
         self.assertIn("No inventes citas", payload["instructions"])
         self.assertIn("No respondas solo sí o no", payload["instructions"])
         self.assertIn("frase de búsqueda", payload["instructions"])
@@ -33,10 +34,11 @@ class AgentTests(unittest.TestCase):
         payload = construir_payload(
             "¿Y cómo se aplica?", evidence, "test-model", history, "falta de sabiduría"
         )
-        self.assertIn("Santiago 1:5", payload["input"][0]["content"])
-        self.assertEqual(payload["input"][1:], history + [
-            {"role": "user", "content": "¿Y cómo se aplica?"},
-        ])
+        self.assertIn("Santiago 1:5", payload["input"])
+        self.assertIn("Búsqueda inicial: falta de sabiduría", payload["input"])
+        self.assertIn("Persona: ¿Qué significa pedir sabiduría?", payload["input"])
+        self.assertIn("Biblia IA: Una respuesta previa.", payload["input"])
+        self.assertIn("Pregunta actual: ¿Y cómo se aplica?", payload["input"])
         self.assertIn("no es evidencia bíblica", payload["instructions"])
 
     def test_agent_requires_server_side_api_key(self):
@@ -56,6 +58,15 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(request.call_args.args[0].full_url, "https://api.deepseek.com/responses")
         self.assertEqual(request.call_args.args[0].headers["Authorization"], "Bearer test-key")
         self.assertNotIn("test-key", request.call_args.args[0].data.decode("utf-8"))
+
+    def test_empty_or_unexpected_provider_output_returns_clear_provider_error(self):
+        empty_response = {"status": "failed", "output": [], "error": None}
+        fake_response = MagicMock()
+        fake_response.__enter__.return_value.read.return_value = json.dumps(empty_response).encode("utf-8")
+        with patch.dict("os.environ", {"DEEPSEEK_API_KEY": "test-key"}):
+            with patch("services.agent_service.urlopen", return_value=fake_response):
+                with self.assertRaisesRegex(AgentProviderError, "estado: failed"):
+                    generar_explicacion("Pregunta", [{"book": "Santiago", "chapter": 1, "verse": 5, "text": "Texto"}])
 
     def test_provider_error_explains_http_rejection_without_exposing_key(self):
         error = HTTPError(

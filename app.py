@@ -89,6 +89,8 @@ class BibliaHandler(BaseHTTPRequestHandler):
             return self.respond(502, {"error": str(error)})
         except (ValueError, json.JSONDecodeError):
             return self.respond(400, {"error": "La petición no tiene un formato válido."})
+        except Exception as error:
+            return self.respond(500, {"error": f"Error interno de IA ({type(error).__name__})."})
 
     def respond(self, status, payload):
         content = json.dumps(payload, ensure_ascii=False).encode("utf-8")
