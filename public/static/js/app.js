@@ -65,7 +65,7 @@ function searchCorpus(corpus, query) {
         && item.chapter === Number(chapter) && item.verse === Number(verse)),
     };
   }
-  const ignored = new Set(['algo','algunos','alguno','como','con','cual','cuando','de','del','dice','dicen','dijo','dios','el','ella','ellas','ellos','en','era','es','esa','ese','eso','esta','este','esto','fue','hace','hay','la','las','lo','los','me','mi','mis','no','nos','o','para','pero','por','que','se','ser','si','sobre','su','sus','te','tiene','un','una','uno','versiculo','versiculos','y']);
+  const ignored = new Set(['algo','algunos','alguno','como','con','cual','cuando','de','del','dice','dicen','dijo','dios','el','ella','ellas','ellos','en','era','es','esa','ese','eso','esta','este','esto','fue','hace','hay','la','las','lo','los','me','mi','mis','nada','no','nos','o','para','pero','por','que','se','ser','si','sobre','su','sus','te','tiene','un','una','uno','versiculo','versiculos','y']);
   const terms = [...new Set(normalizedQuery.split(/\W+/).filter(term => term.length > 2 && !ignored.has(term)))];
   const verses = corpus.map(item => {
     const text = normalize(`${item.book} ${item.text}`);
@@ -76,7 +76,7 @@ function searchCorpus(corpus, query) {
     const topicScore = 2 * terms.filter(term => topicTerms.has(term)).length;
     const phraseScore = 3 * topics.filter(topic => topic.split(' ').length > 1 && normalizedQuery.includes(topic)).length;
     return { item, score: textScore + topicScore + phraseScore };
-  }).filter(row => row.score > 0).sort((a,b) => b.score - a.score).slice(0,5).map(row => row.item);
+  }).filter(row => row.score >= 2).sort((a,b) => b.score - a.score).slice(0,5).map(row => row.item);
   return { match_type: 'description', verses };
 }
 
@@ -163,7 +163,16 @@ async function askAgent(question, index, button) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ question, version: versionSelect.value }),
     });
-    const data = await response.json();
+    const body = await response.text();
+    let data;
+    try {
+      data = body ? JSON.parse(body) : {};
+    } catch {
+      if (!response.ok) {
+        throw new Error(`El servidor de IA respondió con un error (HTTP ${response.status}). Revisa los registros de api/ask en Vercel.`);
+      }
+      throw new Error('El servidor de IA devolvió una respuesta que no se pudo leer.');
+    }
     if (!response.ok) throw new Error(data.error || 'No pude generar la explicación.');
     answerBox.textContent = data.answer;
   } catch (error) {

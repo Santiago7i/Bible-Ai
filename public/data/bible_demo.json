@@ -81,5 +81,13 @@
         "text": "Y si alguno de vosotros tiene falta de sabiduría, pídala a Dios, el cual da a todos abundantemente y sin reproche, y le será dada",
         "topics": ["falta de sabiduría", "pedir sabiduría a Dios", "no sé qué hacer", "tomar una decisión", "necesito consejo", "pedir ayuda a Dios"],
         "text_status": "texto aportado por el usuario; versión, fuente y licencia pendientes de verificar"
+    },
+    {
+        "book": "Santiago",
+        "chapter": 1,
+        "verse": 6,
+        "text": "Pero pida en fe, no dudando nada: porque el que duda es semejante á la onda de la mar, que es movida del viento, y echada de una parte á otra.",
+        "topics": ["pedir con fe", "no dudar al pedir a Dios", "dudas", "dudar", "oración con fe"],
+        "text_status": "cita de prueba RV1909; eBible.org identifica esta traducción como dominio público"
     }
 ]

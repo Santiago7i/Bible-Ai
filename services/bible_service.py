@@ -18,7 +18,7 @@ STOP_WORDS = {
     "esa", "ese", "eso", "esta", "este", "esto", "fue", "hace", "hay", "la",
     "las", "lo", "los", "me", "mi", "mis", "no", "nos", "o", "para", "pero",
     "por", "que", "se", "ser", "si", "sobre", "su", "sus", "te", "tiene", "un",
-    "una", "uno", "versiculo", "versiculos", "y", "dios",
+    "una", "uno", "versiculo", "versiculos", "y", "dios", "nada",
 }
 BOOK_ALIASES = {"salmo": "salmos", "salmos": "salmos"}
 
@@ -112,7 +112,8 @@ def buscar_contexto(consulta: str, version: str | None = None, limite: int = 5) 
         topic_score = 2 * sum(1 for term in terms if term in topic_terms)
         phrase_score = 3 * sum(1 for topic in topics if len(topic.split()) > 1 and topic in normalized_query)
         score = text_score + topic_score + phrase_score
-        if score:
+        # Exige dos puntos de relevancia: evita candidatos por una sola palabra amplia.
+        if score >= 2:
             scored.append((score, item))
 
     scored.sort(key=lambda pair: (-pair[0], pair[1].get("book", ""),

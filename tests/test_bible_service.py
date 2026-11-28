@@ -28,10 +28,17 @@ class BibleSearchTests(unittest.TestCase):
         self.assertEqual((verses[0]["book"], verses[0]["verse"]), ("Santiago", 5))
 
     def test_descriptive_question_does_not_return_verses_for_generic_word_god(self):
-        verses = buscar_contexto("como es eso de falta de sabiduria pedirsela a Dios?", "demo-es")
+        verses = buscar_contexto(
+            "como es eso de falta de sabiduria pedirsela a Dios sin dudar nada", "demo-es"
+        )
         self.assertEqual([(verse["book"], verse["chapter"], verse["verse"]) for verse in verses], [
             ("Santiago", 1, 5),
+            ("Santiago", 1, 6),
         ])
+
+    def test_nothing_will_be_lacking_query_still_finds_psalm_23(self):
+        verses = buscar_contexto("nada me faltará", "demo-es")
+        self.assertEqual((verses[0]["book"], verses[0]["chapter"], verses[0]["verse"]), ("Salmos", 23, 1))
 
     def test_existing_famous_references_remain_searchable(self):
         for reference, book, chapter, verse in [

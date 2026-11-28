@@ -29,6 +29,9 @@ class handler(BaseHTTPRequestHandler):
             return self.respond(502, {"error": str(error)})
         except (ValueError, json.JSONDecodeError):
             return self.respond(400, {"error": "La petición no tiene un formato válido."})
+        except Exception as error:
+            print(f"Error no controlado en /api/ask: {type(error).__name__}")
+            return self.respond(500, {"error": "La función de IA tuvo un error interno. Revisa los registros de api/ask en Vercel."})
 
     def do_GET(self):
         return self.respond(405, {"error": "Usa POST para enviar una pregunta."})
