@@ -17,6 +17,8 @@ class AgentTests(unittest.TestCase):
         self.assertIn("Santiago 1:5", payload["input"][0]["content"])
         self.assertIn("Texto de prueba", payload["input"][0]["content"])
         self.assertIn("No inventes citas", payload["instructions"])
+        self.assertIn("No respondas solo sí o no", payload["instructions"])
+        self.assertIn("frase de búsqueda", payload["instructions"])
         self.assertEqual(payload["max_output_tokens"], 280)
 
     def test_agent_requires_server_side_api_key(self):
