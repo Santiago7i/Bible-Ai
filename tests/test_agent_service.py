@@ -86,6 +86,20 @@ class AgentTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "HTTP 402.*Insufficient Balance"):
                     generar_explicacion("¿Qué significa?", [{"book": "Santiago", "chapter": 1, "verse": 5, "text": "Texto"}])
 
+    def test_invalid_provider_key_shows_only_friendly_message(self):
+        body = (
+            b'{"error":{"message":"Authentication Fails, Your api key: ****8636 is invalid '
+            b'(request_id: private-request-id)"}}'
+        )
+        error = HTTPError("https://api.deepseek.com/responses", 401, "Unauthorized", {}, BytesIO(body))
+        with patch.dict("os.environ", {"DEEPSEEK_API_KEY": "test-key"}):
+            with patch("services.agent_service.urlopen", side_effect=error):
+                with self.assertRaises(AgentProviderError) as raised:
+                    generar_explicacion("Pregunta", [{"book": "Santiago", "chapter": 1, "verse": 5, "text": "Texto"}])
+        self.assertIn("temporalmente desactivada", str(raised.exception))
+        self.assertNotIn("8636", str(raised.exception))
+        self.assertNotIn("private-request-id", str(raised.exception))
+
     def test_question_response_preserves_citation_and_pending_source_status(self):
         with patch("services.agent_service.generar_explicacion", return_value="Dios invita a pedir sabiduría."):
             result = responder_pregunta("Me falta sabiduría, ¿qué hago?", "demo-es")

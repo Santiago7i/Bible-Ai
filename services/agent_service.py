@@ -130,6 +130,11 @@ def generar_explicacion(
             raw_response = response.read()
         result = json.loads(raw_response.decode("utf-8"))
     except HTTPError as error:
+        if error.code in {401, 403}:
+            error.close()
+            raise AgentProviderError(
+                "La explicación con IA está temporalmente desactivada. La búsqueda de pasajes sigue disponible."
+            ) from error
         try:
             body = error.read()
             provider_error = json.loads(body.decode("utf-8"))
