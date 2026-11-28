@@ -102,22 +102,22 @@ class AgentTests(unittest.TestCase):
 
     def test_question_response_preserves_citation_and_pending_source_status(self):
         with patch("services.agent_service.generar_explicacion", return_value="Dios invita a pedir sabiduría."):
-            result = responder_pregunta("Me falta sabiduría, ¿qué hago?", "demo-es")
+                result = responder_pregunta("Me falta sabiduría, ¿qué hago?", "rv1865")
         self.assertTrue(result["generated"])
         self.assertEqual(result["evidence"][0]["book"], "Santiago")
-        self.assertEqual(result["evidence"][0]["verse"], 5)
-        self.assertIn("Pendiente", result["source_status"])
+        self.assertTrue(any(item["verse"] == 5 for item in result["evidence"]))
+        self.assertIn("pendiente", result["source_status"])
 
     def test_follow_up_keeps_retrieved_passages_from_initial_search(self):
         history = [{"role": "user", "content": "¿Qué dice el pasaje?"}]
         with patch("services.agent_service.generar_explicacion", return_value="Explicación de seguimiento.") as generate:
             result = responder_pregunta(
-                "¿Y por qué dice que pida con fe?", "demo-es",
+                "¿Y por qué dice que pida con fe?", "rv1865",
                 "falta de sabiduría sin dudar", history,
             )
         self.assertEqual(
             [(item["book"], item["chapter"], item["verse"]) for item in result["evidence"]],
-            [("Santiago", 1, 5), ("Santiago", 1, 6)],
+            [("Santiago", 1, 4), ("Santiago", 1, 5), ("Santiago", 1, 6)],
         )
         generate.assert_called_once_with(
             "¿Y por qué dice que pida con fe?", result["evidence"], history,

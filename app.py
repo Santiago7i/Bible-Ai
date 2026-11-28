@@ -16,12 +16,13 @@ class BibliaHandler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/api/versions":
             return self.respond(200, versiones_disponibles())
-        if path.startswith("/api/search"):
+        if path == "/api/search":
             params = parse_qs(urlparse(self.path).query)
             query = params.get("q", [""])[0]
-            version = params.get("version", ["demo-es"])[0]
+            version = params.get("version", ["rv1865"])[0]
             try:
                 prepared = preparar_pregunta(query, version)
+                prepared.pop("context_evidence", None)
                 return self.respond(200, {**prepared, "query": query, "verses": prepared["evidence"]})
             except (ValueError, OSError) as error:
                 return self.respond(400, {"error": str(error)})

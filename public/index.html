@@ -4,13 +4,13 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f8f6f0"><title>Biblia IA — Explora la Palabra</title>
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('biblia-theme')||'light'}catch{}</script>
-  <link rel="stylesheet" href="static/css/styles.css?v=3">
+  <link rel="stylesheet" href="static/css/styles.css?v=4">
 </head>
 <body>
   <header class="top"><a class="brand" href="./"><span class="mark">✦</span>Biblia IA</a><div class="header-actions"><div class="nav">Una nueva forma de <strong>acercarte a la Palabra</strong></div><button class="theme-toggle" id="theme-toggle" type="button" aria-label="Activar modo oscuro" title="Activar modo oscuro"><span id="theme-icon" aria-hidden="true">☾</span><span class="toggle-label">Modo oscuro</span></button></div></header>
   <main class="wrap">
     <section class="hero"><div class="eyebrow">Tu espacio de estudio</div><h1>La Palabra, más cerca.</h1><p>Encuentra un pasaje, explora su contexto y haz preguntas para profundizar en tu lectura.</p></section>
-    <form class="searchbox" id="search-form"><span class="search-icon" aria-hidden="true">⌕</span><input id="query" placeholder="Escribe una cita o lo que recuerdas…" aria-label="Cita o descripción de un pasaje" autocomplete="off"><select id="version" aria-label="Versión"><option value="demo-es">Muestra en español · por verificar</option></select><button class="search-button">Buscar <span aria-hidden="true">→</span></button></form>
+    <form class="searchbox" id="search-form"><span class="search-icon" aria-hidden="true">⌕</span><input id="query" placeholder="Escribe una cita o lo que recuerdas…" aria-label="Cita o descripción de un pasaje" autocomplete="off"><select id="version" aria-label="Versión"><option value="rv1865">Reina-Valera 1865</option></select><button class="search-button">Buscar <span aria-hidden="true">→</span></button></form>
     <div class="hint">Prueba <button type="button" data-query="Juan 3:16">Juan 3:16</button> o <button type="button" data-query="como es el versiculo que dice algo sobre que si uno hace falta de sabiduria">un versículo sobre sabiduría</button></div>
     <div class="content"><div class="status" id="status" aria-live="polite"></div><div class="results" id="results"></div>
       <section class="chat-panel" id="chat-panel" aria-label="Chat de estudio bíblico" hidden>
@@ -21,9 +21,9 @@
         <p class="chat-note">El chat usa los pasajes de esta búsqueda. Para explorar otro tema, inicia una búsqueda nueva.</p>
       </section>
       <div class="section-title">Una idea para el siguiente paso</div>
-      <section class="question-card"><h2>Pregunta. Comprende. Profundiza.</h2><p>Describe lo que recuerdas y Biblia IA sugerirá pasajes de la muestra. Inicia un chat para recibir una explicación y seguir preguntando sobre el mismo contexto bíblico.</p><div class="tags"><span class="tag">Pasajes como fuente</span><span class="tag">Contexto bíblico</span><span class="tag">Interpretación transparente</span></div></section>
+      <section class="question-card"><h2>Pregunta. Comprende. Profundiza.</h2><p>Describe lo que recuerdas y Biblia IA buscará pasajes en la Reina-Valera 1865 sin usar IA. Si quieres una explicación o conversar sobre ellos, inicia el chat con DeepSeek.</p><div class="tags"><span class="tag">66 libros</span><span class="tag">Búsqueda local</span><span class="tag">IA solo cuando la activas</span></div></section>
     </div><footer class="footer">Una primera demo de <span>🕊</span> Biblia IA · Proyecto en desarrollo</footer>
   </main>
-  <script src="static/js/app.js?v=3" defer></script>
+  <script src="static/js/app.js?v=4" defer></script>
 </body>
 </html>

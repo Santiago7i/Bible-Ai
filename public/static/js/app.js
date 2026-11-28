@@ -12,10 +12,11 @@ const chatInput = document.querySelector('#chat-input');
 const chatSend = document.querySelector('#chat-send');
 let activeChat = null;
 let catalog = {
-  default_version: 'demo-es',
+  default_version: 'rv1865',
   versions: [{
-    id: 'demo-es', name: 'Muestra en español', file: 'bible_demo.json',
-    source_status: 'Pendiente de verificar', license_status: 'Pendiente de verificar',
+    id: 'rv1865', name: 'Reina-Valera 1865',
+    source_status: 'Corpus importado desde aruljohn/Reina-Valera',
+    license_status: 'Derechos del texto por verificar',
   }],
 };
 
@@ -52,54 +53,11 @@ async function loadCatalog() {
     versionSelect.replaceChildren(...catalog.versions.map(version => {
       const option = document.createElement('option');
       option.value = version.id;
-      option.textContent = `${version.name} · por verificar`;
+      option.textContent = version.name;
       return option;
     }));
     versionSelect.value = catalog.default_version;
   } catch { /* El selector conserva la versión provisional del HTML. */ }
-}
-
-function searchCorpus(corpus, query) {
-  const normalizedQuery = normalize(query.trim()).replace(/\s+/g, ' ');
-  const reference = query.trim().match(/^(.+?)\s+(\d+)\s*[:.]\s*(\d+)$/);
-  if (reference) {
-    const [, book, chapter, verse] = reference;
-    const aliases = { salmo: 'salmos' };
-    const bookKey = value => aliases[normalize(value).trim()] || normalize(value).trim();
-    return {
-      match_type: 'reference',
-      verses: corpus.filter(item => bookKey(item.book) === bookKey(book)
-        && item.chapter === Number(chapter) && item.verse === Number(verse)),
-    };
-  }
-  const ignored = new Set(['algo','algunos','alguno','como','con','cual','cuando','de','del','dice','dicen','dijo','dios','el','ella','ellas','ellos','en','era','es','esa','ese','eso','esta','este','esto','fue','hace','hay','la','las','lo','los','me','mi','mis','nada','no','nos','o','para','pero','por','que','se','ser','si','sobre','su','sus','te','tiene','un','una','uno','versiculo','versiculos','y']);
-  const terms = [...new Set(normalizedQuery.split(/\W+/).filter(term => term.length > 2 && !ignored.has(term)))];
-  const verses = corpus.map(item => {
-    const text = normalize(`${item.book} ${item.text}`);
-    const topics = (item.topics || []).map(normalize);
-    const textTerms = new Set(text.split(/\W+/));
-    const topicTerms = new Set(topics.flatMap(topic => topic.split(/\W+/)));
-    const textScore = terms.filter(term => textTerms.has(term)).length;
-    const topicScore = 2 * terms.filter(term => topicTerms.has(term)).length;
-    const phraseScore = 3 * topics.filter(topic => topic.split(' ').length > 1 && normalizedQuery.includes(topic)).length;
-    return { item, score: textScore + topicScore + phraseScore };
-  }).filter(row => row.score >= 2).sort((a,b) => b.score - a.score).slice(0,5).map(row => row.item);
-  return { match_type: 'description', verses };
-}
-
-async function searchStatic(query, versionId) {
-  const version = catalog.versions.find(item => item.id === versionId);
-  if (!version) throw new Error('No encontré esa versión de muestra.');
-  const corpusResponse = await fetch(new URL(`data/${encodeURIComponent(version.file)}`, document.baseURI));
-  if (!corpusResponse.ok) throw new Error('No pude cargar los pasajes de muestra.');
-  const corpus = await corpusResponse.json();
-  return {
-    query,
-    ...searchCorpus(corpus, query),
-    version_name: version.name,
-    source_status: version.source_status,
-    license_status: version.license_status,
-  };
 }
 
 function groupVerses(verses) {
@@ -132,24 +90,24 @@ function renderResults(data, query) {
   chatPanel.hidden = true;
   chatMessages.replaceChildren();
   status.textContent = verses.length
-    ? `${verses.length} pasaje${verses.length === 1 ? '' : 's'} candidato${verses.length === 1 ? '' : 's'} · muestra de prueba`
+    ? `${verses.length} versículo${verses.length === 1 ? '' : 's'} · búsqueda local en ${data.version_name || 'RV1865'} · sin IA`
     : '';
   if (!verses.length) {
-    results.innerHTML = '<div class="empty">No encontré un pasaje coincidente en la muestra. Prueba con “falta de sabiduría”, Juan 3:16 o Salmo 23:1.</div>';
+    results.innerHTML = '<div class="empty">No encontré coincidencias en Reina-Valera 1865. Prueba con una referencia, como Juan 3:16, o con palabras del pasaje.</div>';
     return;
   }
   const heading = data.match_type === 'reference'
-    ? 'Referencia encontrada'
-    : '¿Quizá te refieres a uno de estos pasajes?';
-  const versionName = data.version_name || versionSelect.selectedOptions[0]?.textContent || 'Muestra de prueba';
-  const sourceNote = `${versionName} · fuente y licencia pendientes de verificar`;
+    ? 'Referencia encontrada en Reina-Valera 1865'
+    : 'Pasajes que podrían coincidir';
+  const versionName = data.version_name || versionSelect.selectedOptions[0]?.textContent || 'Reina-Valera 1865';
+  const sourceNote = `${versionName} · corpus aruljohn/Reina-Valera · derechos del texto por verificar`;
   results.innerHTML = `<div class="result-heading">${heading}</div>` + groups.map(group => `
     <article class="verse">
       <div class="ref">${safeText(group.reference)}</div>
       <div class="group-text">${group.verses.map(verse => `<p><sup>${Number(verse.verse)}</sup>${safeText(verse.text)}</p>`).join('')}</div>
       <div class="source">${safeText(sourceNote)}</div>
     </article>`).join('');
-  results.insertAdjacentHTML('beforeend', `<div class="chat-launch"><button class="ask-button" id="chat-start" type="button">Iniciar chat sobre estos pasajes</button><span>Pregunta y continúa la conversación con la IA.</span></div>`);
+  results.insertAdjacentHTML('beforeend', `<div class="chat-launch"><button class="ask-button" id="chat-start" type="button">Explicar con IA y abrir chat</button><span>Esta acción llama a DeepSeek y consume tokens. La búsqueda de arriba fue local y gratuita.</span></div>`);
   document.querySelector('#chat-start').addEventListener('click', () => startChat(query, groups));
 }
 
@@ -157,23 +115,16 @@ async function search(value) {
   const query = value.trim();
   if (!query) return;
   input.value = query;
-  status.textContent = 'Buscando en la muestra…';
+  status.textContent = 'Buscando en Reina-Valera 1865…';
   results.replaceChildren();
   chatPanel.hidden = true;
   activeChat = null;
   try {
     const params = new URLSearchParams({ q: query, version: versionSelect.value });
     const response = await fetch(new URL(`api/search?${params}`, document.baseURI));
-    let data;
-    if (response.ok) {
-      const apiData = await response.json();
-      data = { ...apiData, verses: apiData.verses || apiData.evidence };
-    } else if (response.status === 404) {
-      data = await searchStatic(query, versionSelect.value);
-    } else {
-      const error = await response.json();
-      throw new Error(error.error || 'No pude completar la búsqueda.');
-    }
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'No pude completar la búsqueda.');
+    data.verses = data.verses || data.evidence;
     renderResults(data, query);
   } catch (error) {
     status.textContent = '';
@@ -181,7 +132,7 @@ async function search(value) {
   }
 }
 
-function addChatMessage(role, content, pending = false) {
+function addChatMessage(role, content, pending = false, sources = []) {
   const message = document.createElement('article');
   message.className = `chat-message chat-message--${role}${pending ? ' chat-message--pending' : ''}`;
   const label = document.createElement('div');
@@ -190,6 +141,12 @@ function addChatMessage(role, content, pending = false) {
   const text = document.createElement('p');
   text.textContent = content;
   message.append(label, text);
+  if (sources.length) {
+    const sourceLine = document.createElement('div');
+    sourceLine.className = 'chat-message-sources';
+    sourceLine.textContent = `Pasajes consultados: ${sources.join(' · ')}`;
+    message.append(sourceLine);
+  }
   chatMessages.append(message);
   chatMessages.scrollTop = chatMessages.scrollHeight;
   return message;
@@ -240,7 +197,7 @@ async function sendChatMessage(value, options = {}) {
     }
     if (!response.ok) throw new Error(data.error || 'No pude generar la explicación.');
     pending.remove();
-    addChatMessage('assistant', data.answer);
+    addChatMessage('assistant', data.answer, false, data.used_references || []);
     activeChat.history = [
       ...previousHistory,
       { role: 'user', content: question },

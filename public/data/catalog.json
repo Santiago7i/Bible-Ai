@@ -1,14 +1,12 @@
 {
-  "default_version": "demo-es",
+  "default_version": "rv1865",
   "versions": [
     {
-      "id": "demo-es",
-      "name": "Muestra en español",
-      "file": "bible_demo.json",
-      "translation_status": "Pendiente de identificar",
-      "source_status": "Pendiente de verificar",
-      "license_status": "Pendiente de verificar"
+      "id": "rv1865",
+      "name": "Reina-Valera 1865",
+      "source_status": "Corpus de aruljohn/Reina-Valera; edición 1865 indicada y pendiente de verificación independiente",
+      "license_status": "El repositorio incluye licencia MIT; derechos del texto por verificar"
     }
   ],
-  "notes": "Conjunto provisional para pruebas. No presentarlo como una traducción completa ni confirmada."
+  "notes": "El índice de búsqueda se procesa en el servidor; la búsqueda no llama a DeepSeek."
 }

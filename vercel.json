@@ -5,7 +5,11 @@
   "functions": {
     "api/ask.py": {
       "maxDuration": 30,
-      "includeFiles": "public/data/**"
+      "includeFiles": "data/rv1865.sqlite"
+    },
+    "api/search.py": {
+      "maxDuration": 10,
+      "includeFiles": "data/rv1865.sqlite"
     }
   }
 }
