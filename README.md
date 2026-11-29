@@ -4,7 +4,7 @@ Buscador bíblico y asistente de estudio en español. La demo usa el corpus JSON
 
 ## Flujo de búsqueda y uso de IA
 
-- Las búsquedas exactas, por capítulo y por palabras consultan un índice SQLite local con 66 libros y 31.099 versículos. No llaman a DeepSeek y no consumen sus tokens.
+- Las búsquedas exactas, por capítulo, por palabras y por temas consultan un índice SQLite local con 66 libros y 31.099 versículos. Un glosario mantenido en `data/bible_topics.json` asocia expresiones populares como «diez mandamientos», «no matarás», «anticristo», «jinetes», «sellos» y «plagas» con pasajes pertinentes. Las búsquedas no llaman a DeepSeek y no consumen sus tokens.
 - La IA se llama solo cuando la persona pulsa **Explicar con IA y abrir chat** o envía un mensaje en la conversación. Cada mensaje genera una solicitud al proveedor y puede consumir tokens.
 - La API recupera pasajes pertinentes y contexto cercano del mismo corpus antes de pedir una explicación. No manda la Biblia completa al modelo.
 - El índice `data/rv1865.sqlite` está fuera de `public/`; el navegador no descarga la Biblia completa.
@@ -37,6 +37,7 @@ services/bible_service.py Consulta de referencias y recuperación de contexto
 services/agent_service.py Prompt teológico-pastoral y conexión con DeepSeek
 data/sources/            JSON originales del upstream y su atribución
 data/rv1865.sqlite       Índice generado, usado por búsqueda y por el agente
+data/bible_topics.json  Sinónimos y temas con referencias bíblicas
 scripts/import_rv1865.py Regeneración del índice SQLite
 ```
 

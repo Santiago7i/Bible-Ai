@@ -1,0 +1,152 @@
+{
+  "topics": [
+    {
+      "id": "ten_commandments",
+      "label": "Los diez mandamientos",
+      "aliases": [
+        "10 mandamientos",
+        "diez mandamientos",
+        "los diez mandamientos",
+        "los 10 mandamientos",
+        "decalogo",
+        "tablas de la ley",
+        "tabla de la ley"
+      ],
+      "passages": [
+        { "book": "Exodo", "chapter": 20, "start": 1, "end": 17 },
+        { "book": "Deuteronomio", "chapter": 5, "start": 6, "end": 21 }
+      ]
+    },
+    {
+      "id": "no_mataras",
+      "label": "El mandamiento «No matarás»",
+      "aliases": [
+        "no mataras",
+        "no matar",
+        "no asesinar",
+        "mandamiento no matar",
+        "mandamiento de no matar",
+        "no cometas homicidio"
+      ],
+      "passages": [
+        { "book": "Exodo", "chapter": 20, "start": 13, "end": 13 },
+        { "book": "Deuteronomio", "chapter": 5, "start": 17, "end": 17 }
+      ]
+    },
+    {
+      "id": "egypt_plagues",
+      "label": "Las diez plagas de Egipto",
+      "aliases": [
+        "plagas",
+        "plaga de egipto",
+        "plagas de egipto",
+        "plagas egipto",
+        "plagas de faraon",
+        "diez plagas",
+        "10 plagas",
+        "las diez plagas",
+        "las 10 plagas",
+        "diez plagas de egipto",
+        "10 plagas de egipto"
+      ],
+      "passages": [
+        { "book": "Exodo", "chapter": 7, "start": 17, "end": 18 },
+        { "book": "Exodo", "chapter": 8, "start": 2, "end": 4 },
+        { "book": "Exodo", "chapter": 8, "start": 16, "end": 19 },
+        { "book": "Exodo", "chapter": 8, "start": 21, "end": 24 },
+        { "book": "Exodo", "chapter": 9, "start": 3, "end": 6 },
+        { "book": "Exodo", "chapter": 9, "start": 9, "end": 12 },
+        { "book": "Exodo", "chapter": 9, "start": 18, "end": 21 },
+        { "book": "Exodo", "chapter": 10, "start": 4, "end": 6 },
+        { "book": "Exodo", "chapter": 10, "start": 21, "end": 23 },
+        { "book": "Exodo", "chapter": 12, "start": 29, "end": 32 }
+      ]
+    },
+    {
+      "id": "seven_final_plagues",
+      "label": "Las siete plagas postreras",
+      "aliases": [
+        "plagas",
+        "siete plagas",
+        "7 plagas",
+        "las siete plagas",
+        "las 7 plagas",
+        "siete plagas postreras",
+        "7 plagas postreras",
+        "siete ultimas plagas",
+        "7 ultimas plagas",
+        "plagas postreras",
+        "plagas del apocalipsis"
+      ],
+      "passages": [
+        { "book": "Revelacion", "chapter": 15, "start": 1, "end": 1 },
+        { "book": "Revelacion", "chapter": 15, "start": 5, "end": 8 },
+        { "book": "Revelacion", "chapter": 16, "start": 1, "end": 2 },
+        { "book": "Revelacion", "chapter": 16, "start": 17, "end": 21 }
+      ]
+    },
+    {
+      "id": "antichrist",
+      "label": "El anticristo y los anticristos",
+      "aliases": [
+        "anticristo",
+        "el anticristo",
+        "anti cristo",
+        "anticristos",
+        "espiritu del anticristo",
+        "espiritu de anticristo"
+      ],
+      "passages": [
+        { "book": "1 Juan", "chapter": 2, "start": 18, "end": 22 },
+        { "book": "1 Juan", "chapter": 4, "start": 1, "end": 3 },
+        { "book": "2 Juan", "chapter": 1, "start": 7, "end": 9 }
+      ]
+    },
+    {
+      "id": "four_horsemen",
+      "label": "Los cuatro jinetes de Apocalipsis",
+      "aliases": [
+        "jinetes",
+        "jinete",
+        "cuatro jinetes",
+        "4 jinetes",
+        "los cuatro jinetes",
+        "jinetes del apocalipsis",
+        "cuatro jinetes del apocalipsis",
+        "caballos del apocalipsis"
+      ],
+      "passages": [
+        { "book": "Revelacion", "chapter": 6, "start": 1, "end": 8 }
+      ]
+    },
+    {
+      "id": "seven_seals",
+      "label": "Los siete sellos de Apocalipsis",
+      "aliases": [
+        "sellos",
+        "sello",
+        "siete sellos",
+        "7 sellos",
+        "los siete sellos",
+        "los 7 sellos",
+        "libro sellado",
+        "libro con siete sellos",
+        "libro sellado con siete sellos",
+        "abrir los sellos",
+        "sellos del apocalipsis",
+        "primer sello",
+        "segundo sello",
+        "tercer sello",
+        "cuarto sello",
+        "quinto sello",
+        "sexto sello",
+        "septimo sello"
+      ],
+      "passages": [
+        { "book": "Revelacion", "chapter": 5, "start": 1, "end": 9 },
+        { "book": "Revelacion", "chapter": 6, "start": 1, "end": 17 },
+        { "book": "Revelacion", "chapter": 8, "start": 1, "end": 1 }
+      ]
+    }
+  ]
+}

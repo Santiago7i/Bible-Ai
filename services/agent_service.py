@@ -119,6 +119,26 @@ def _mensaje_error(respuesta: Any) -> str:
     return " ".join(detail.split())[:240] if isinstance(detail, str) else ""
 
 
+def _agrupar_referencias(evidencia: list[dict[str, Any]]) -> list[str]:
+    grouped: dict[tuple[str, int], list[int]] = {}
+    for item in sorted(evidencia, key=lambda v: (v.get("book", ""), v.get("chapter", 0), v.get("verse", 0))):
+        grouped.setdefault((item["book"], item["chapter"]), []).append(item["verse"])
+    references = []
+    for (book, chapter), verses in grouped.items():
+        numbers = sorted(set(verses))
+        runs = []
+        start = previous = numbers[0]
+        for number in numbers[1:]:
+            if number == previous + 1:
+                previous = number
+                continue
+            runs.append(str(start) if start == previous else f"{start}–{previous}")
+            start = previous = number
+        runs.append(str(start) if start == previous else f"{start}–{previous}")
+        references.append(f"{book} {chapter}:{', '.join(runs)}")
+    return references
+
+
 def generar_explicacion(
     pregunta: str,
     evidencia: list[dict[str, Any]],
@@ -197,7 +217,8 @@ def responder_pregunta(
     for item in [*actual.get("context_evidence", []), *prepared.get("context_evidence", [])]:
         key = (item.get("book"), item.get("chapter"), item.get("verse"))
         evidence_by_key[key] = item
-    evidencia = list(evidence_by_key.values())[:18]
+    evidence_limit = 60 if prepared.get("match_type") == "topic" or actual.get("match_type") == "topic" else 18
+    evidencia = list(evidence_by_key.values())[:evidence_limit]
     if not evidencia:
         return {
             **prepared,
@@ -206,8 +227,6 @@ def responder_pregunta(
         }
     answer = generar_explicacion(pregunta, evidencia, historial, contexto)
     result = {**prepared, "answer": answer, "generated": True,
-              "used_references": list(dict.fromkeys(
-                  f"{item['book']} {item['chapter']}:{item['verse']}" for item in evidencia
-              ))}
+              "used_references": _agrupar_referencias(evidencia)}
     result.pop("context_evidence", None)
     return result

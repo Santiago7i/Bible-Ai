@@ -96,9 +96,12 @@ function renderResults(data, query) {
     results.innerHTML = '<div class="empty">No encontré coincidencias en Reina-Valera 1865. Prueba con una referencia, como Juan 3:16, o con palabras del pasaje.</div>';
     return;
   }
+  const topicNames = data.matched_topics || [];
   const heading = data.match_type === 'reference'
     ? 'Referencia encontrada en Reina-Valera 1865'
-    : 'Pasajes que podrían coincidir';
+    : data.match_type === 'topic'
+      ? `Tema bíblico: ${topicNames.join(' · ')}`
+      : 'Pasajes que podrían coincidir';
   const versionName = data.version_name || versionSelect.selectedOptions[0]?.textContent || 'Reina-Valera 1865';
   const sourceNote = `${versionName} · corpus aruljohn/Reina-Valera · derechos del texto por verificar`;
   results.innerHTML = `<div class="result-heading">${heading}</div>` + groups.map(group => `

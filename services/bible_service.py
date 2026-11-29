@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import sqlite3
 import unicodedata
@@ -12,6 +13,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data"
 DATABASE_PATH = DATA_DIR / "rv1865.sqlite"
+TOPICS_PATH = DATA_DIR / "bible_topics.json"
 VERSION_ID = "rv1865"
 VERSION_NAME = "Reina-Valera 1865"
 BOOK_ALIASES = {
@@ -121,6 +123,49 @@ def _book_filter(query: str) -> tuple[str | None, str]:
     return None, padded.strip()
 
 
+@lru_cache(maxsize=1)
+def _topic_catalog() -> list[dict[str, Any]]:
+    with TOPICS_PATH.open(encoding="utf-8") as file:
+        data = json.load(file)
+    return data.get("topics", [])
+
+
+def _matched_topics(query: str) -> list[dict[str, Any]]:
+    normalized = f" {normalizar(query)} "
+    matches: list[tuple[int, dict[str, Any]]] = []
+    for topic in _topic_catalog():
+        for alias in topic.get("aliases", []):
+            phrase = f" {normalizar(alias)} "
+            if phrase in normalized:
+                matches.append((len(phrase.split()), topic))
+    if not matches:
+        return []
+    # Gana la expresión más específica. La búsqueda ambigua «plagas» conserva ambos temas.
+    specificity = max(score for score, _ in matches)
+    selected: dict[str, dict[str, Any]] = {}
+    for score, topic in matches:
+        if score == specificity:
+            selected[topic["id"]] = topic
+    return list(selected.values())
+
+
+def _topic_evidence(topics: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    evidence: dict[tuple[str, int, int], dict[str, Any]] = {}
+    for topic in topics:
+        for passage in topic.get("passages", []):
+            book = BOOK_ALIASES.get(normalizar(passage["book"]))
+            if not book:
+                continue
+            verses = _find_reference((
+                book, int(passage["chapter"]), int(passage["start"]), int(passage["end"]),
+            ))
+            for verse in verses:
+                key = (verse["book"], verse["chapter"], verse["verse"])
+                evidence[key] = verse
+    order = {verse["book"]: index for index, verse in enumerate(_all_verses())}
+    return [evidence[key] for key in sorted(evidence, key=lambda k: (order.get(k[0], 0), k[1], k[2]))]
+
+
 def buscar_contexto(consulta: str, version: str | None = None, limite: int = 5) -> list[dict[str, Any]]:
     """Búsqueda lexical local con filtro opcional de libro; cero llamadas a IA."""
     if version and version != VERSION_ID:
@@ -129,6 +174,12 @@ def buscar_contexto(consulta: str, version: str | None = None, limite: int = 5) 
     terms = {term for term in query.split() if len(term) > 2 and term not in STOP_WORDS}
     if not terms:
         return []
+    if len(terms) == 1 and not book_filter:
+        term = next(iter(terms))
+        matches = [item for item, tokens in _search_index() if term in tokens]
+        # Las palabras específicas (por ejemplo, «nazareo») sirven como búsqueda solitaria;
+        # los términos muy frecuentes necesitan más contexto para no devolver resultados al azar.
+        return matches[:max(0, limite)] if 0 < len(matches) <= 120 else []
     full_phrase = normalizar(consulta)
     scored = []
     for item, text_terms in _search_index():
@@ -142,7 +193,9 @@ def buscar_contexto(consulta: str, version: str | None = None, limite: int = 5) 
         if len(matched) < (1 if book_filter else 2) and not phrase_match:
             continue
         scored.append((len(matched) + (4 if phrase_match else 0), item))
-    scored.sort(key=lambda pair: (-pair[0], pair[1]["book"], pair[1]["chapter"], pair[1]["verse"]))
+    book_order = {verse["book"]: index for index, verse in enumerate(_all_verses())}
+    scored.sort(key=lambda pair: (-pair[0], book_order.get(pair[1]["book"], 0),
+                                  pair[1]["chapter"], pair[1]["verse"]))
     return [item for _, item in scored[:max(0, limite)]]
 
 
@@ -165,16 +218,21 @@ def preparar_pregunta(consulta: str, version: str | None = None) -> dict[str, An
     if version != VERSION_ID:
         raise ValueError(f"Versión desconocida: {version}")
     parsed = _parse_reference(consulta)
-    hits = _find_reference(parsed) if parsed else buscar_contexto(consulta, version)
-    evidence = hits if parsed else _with_nearby(hits[:3])
-    context_evidence = _with_nearby(hits[:24] if parsed and len(hits) > 1 else hits[:3])
+    topics = [] if parsed else _matched_topics(consulta)
+    hits = _find_reference(parsed) if parsed else (
+        _topic_evidence(topics) if topics else buscar_contexto(consulta, version)
+    )
+    evidence = hits if parsed or topics else _with_nearby(hits[:3])
+    context_evidence = (hits if topics else
+                        _with_nearby(hits[:24] if parsed and len(hits) > 1 else hits[:3]))
     return {
         "question": consulta,
         "version": VERSION_ID,
         "version_name": VERSION_NAME,
         "source_status": "Corpus importado desde aruljohn/Reina-Valera; edición 1865 indicada por el proyecto, pendiente de verificación independiente",
         "license_status": "El repositorio incluye licencia MIT; derechos del texto bíblico deben verificarse antes de uso comercial",
-        "match_type": "reference" if parsed else "description",
+        "match_type": "reference" if parsed else "topic" if topics else "description",
+        "matched_topics": [topic["label"] for topic in topics],
         "evidence": evidence,
         "context_evidence": context_evidence,
         "needs_agent": bool(evidence) and not bool(parsed),
